@@ -1,0 +1,416 @@
+/* =====================================================================
+   Canvas Style Studio
+   Every rule only targets cards/arrows that carry a data-ss-* mark,
+   so a card you never styled looks exactly like native Obsidian.
+   ===================================================================== */
+
+/* ---------- Shared variables ---------- */
+.canvas-node[data-ss] {
+	--ss-fc: var(--ss-fill-color, var(--canvas-color));
+}
+.canvas-node[data-ss]:not(.is-themed) {
+	--ss-fc: var(--ss-fill-color, var(--color-accent));
+}
+
+/* ---------- Text: size ---------- */
+.canvas-node[data-ss-size] .canvas-node-content {
+	--font-text-size: var(--ss-font-size);
+	font-size: var(--ss-font-size);
+}
+.canvas-node[data-ss-size] .canvas-node-content .markdown-preview-view,
+.canvas-node[data-ss-size] .canvas-node-content .markdown-source-view {
+	font-size: var(--ss-font-size);
+}
+.canvas-node.canvas-node-group[data-ss-size] .canvas-group-label {
+	font-size: var(--ss-font-size);
+}
+
+/* ---------- Text: font ---------- */
+.canvas-node[data-ss-font] .canvas-node-content,
+.canvas-node[data-ss-font] .canvas-group-label {
+	--font-text: var(--ss-font);
+	--font-text-theme: var(--ss-font);
+	--h1-font: var(--ss-font);
+	--h2-font: var(--ss-font);
+	--h3-font: var(--ss-font);
+	--h4-font: var(--ss-font);
+	--h5-font: var(--ss-font);
+	--h6-font: var(--ss-font);
+	font-family: var(--ss-font);
+}
+.canvas-node[data-ss-font] .canvas-node-content :is(.markdown-rendered, .cm-content, h1, h2, h3, h4, h5, h6) {
+	font-family: var(--ss-font);
+}
+
+/* ---------- Text: weight / style / decoration / case ---------- */
+.canvas-node[data-ss-weight] .canvas-node-content,
+.canvas-node[data-ss-weight] .canvas-group-label {
+	--font-weight: var(--ss-weight);
+	--h1-weight: var(--ss-weight);
+	--h2-weight: var(--ss-weight);
+	--h3-weight: var(--ss-weight);
+	--h4-weight: var(--ss-weight);
+	--h5-weight: var(--ss-weight);
+	--h6-weight: var(--ss-weight);
+	font-weight: var(--ss-weight);
+}
+.canvas-node[data-ss-weight] .canvas-node-content :is(p, li, h1, h2, h3, h4, h5, h6, td, th, .cm-line) {
+	font-weight: var(--ss-weight);
+}
+.canvas-node[data-ss-italic] .canvas-node-content,
+.canvas-node[data-ss-italic] .canvas-group-label {
+	font-style: italic;
+}
+.canvas-node[data-ss-underline] {
+	--ss-deco-u: underline;
+}
+.canvas-node[data-ss-strike] {
+	--ss-deco-s: line-through;
+}
+.canvas-node:is([data-ss-underline], [data-ss-strike]) .canvas-node-content :is(p, li, h1, h2, h3, h4, h5, h6, td, th, .cm-line),
+.canvas-node:is([data-ss-underline], [data-ss-strike]) .canvas-group-label {
+	text-decoration-line: var(--ss-deco-u, ) var(--ss-deco-s, );
+}
+.canvas-node[data-ss-case="upper"] :is(.canvas-node-content, .canvas-group-label) { text-transform: uppercase; }
+.canvas-node[data-ss-case="lower"] :is(.canvas-node-content, .canvas-group-label) { text-transform: lowercase; }
+.canvas-node[data-ss-case="capitalize"] :is(.canvas-node-content, .canvas-group-label) { text-transform: capitalize; }
+.canvas-node[data-ss-case="small-caps"] :is(.canvas-node-content, .canvas-group-label) { font-variant: small-caps; }
+
+/* ---------- Text: alignment ---------- */
+.canvas-node[data-ss-align="left"] .canvas-node-content :is(p, li, h1, h2, h3, h4, h5, h6, .cm-line, .markdown-preview-sizer) { text-align: left; }
+.canvas-node[data-ss-align="center"] .canvas-node-content :is(p, h1, h2, h3, h4, h5, h6, .cm-line, .markdown-preview-sizer) { text-align: center; }
+.canvas-node[data-ss-align="right"] .canvas-node-content :is(p, li, h1, h2, h3, h4, h5, h6, .cm-line, .markdown-preview-sizer) { text-align: right; }
+.canvas-node[data-ss-align="justify"] .canvas-node-content :is(p, li, .cm-line) { text-align: justify; }
+.canvas-node[data-ss-align="center"] .canvas-node-content :is(img, .internal-embed, .image-embed) { margin-left: auto; margin-right: auto; }
+
+.canvas-node[data-ss-valign] .canvas-node-content .markdown-preview-view {
+	display: flex;
+	flex-direction: column;
+}
+.canvas-node[data-ss-valign] .canvas-node-content.markdown-embed > .markdown-embed-content > .markdown-preview-view > .markdown-preview-sizer {
+	flex: 0 0 auto;
+	min-height: 0 !important;
+	width: 100%;
+}
+.canvas-node[data-ss-valign="middle"] .canvas-node-content.markdown-embed > .markdown-embed-content > .markdown-preview-view > .markdown-preview-sizer {
+	margin-top: auto;
+	margin-bottom: auto;
+}
+.canvas-node[data-ss-valign="bottom"] .canvas-node-content.markdown-embed > .markdown-embed-content > .markdown-preview-view > .markdown-preview-sizer {
+	margin-top: auto;
+}
+
+/* ---------- Text: spacing / color / effects ---------- */
+.canvas-node[data-ss-line-height] .canvas-node-content {
+	--line-height-normal: var(--ss-line-height);
+	--line-height-tight: var(--ss-line-height);
+	line-height: var(--ss-line-height);
+}
+.canvas-node[data-ss-letter-spacing] :is(.canvas-node-content, .canvas-group-label) {
+	letter-spacing: var(--ss-letter-spacing);
+}
+.canvas-node[data-ss-text-color] .canvas-node-content,
+.canvas-node[data-ss-text-color] .canvas-group-label {
+	--text-normal: var(--ss-text-color);
+	--text-muted: color-mix(in srgb, var(--ss-text-color) 75%, transparent);
+	--h1-color: var(--ss-text-color);
+	--h2-color: var(--ss-text-color);
+	--h3-color: var(--ss-text-color);
+	--h4-color: var(--ss-text-color);
+	--h5-color: var(--ss-text-color);
+	--h6-color: var(--ss-text-color);
+	--bold-color: var(--ss-text-color);
+	--italic-color: var(--ss-text-color);
+	--list-marker-color: var(--ss-text-color);
+	color: var(--ss-text-color);
+}
+.canvas-node[data-ss-text-shadow="soft"] :is(.canvas-node-content, .canvas-group-label) {
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.canvas-node[data-ss-text-shadow="outline"] :is(.canvas-node-content, .canvas-group-label) {
+	text-shadow: -1px -1px 0 var(--background-primary), 1px -1px 0 var(--background-primary), -1px 1px 0 var(--background-primary), 1px 1px 0 var(--background-primary), 0 0 3px var(--background-primary);
+}
+.canvas-node[data-ss-text-shadow="neon"] :is(.canvas-node-content, .canvas-group-label) {
+	text-shadow: 0 0 2px currentColor, 0 0 8px currentColor, 0 0 18px currentColor;
+}
+
+/* ---------- Inner margin ---------- */
+.canvas-node[data-ss-padding] .canvas-node-content {
+	--file-margins: var(--ss-padding);
+}
+.canvas-node[data-ss-padding] .canvas-node-content :is(.markdown-preview-view, .cm-scroller) {
+	padding: var(--ss-padding) !important;
+}
+
+/* =====================================================================
+   Card shape and look
+   ===================================================================== */
+
+/* corners */
+.canvas-node[data-ss-radius] .canvas-node-container { border-radius: var(--ss-radius); }
+.canvas-node[data-ss-shape="rounded"] .canvas-node-container { border-radius: var(--ss-radius, 24px); }
+.canvas-node[data-ss-shape="pill"] .canvas-node-container { border-radius: 9999px; }
+.canvas-node:is([data-ss-shape="ellipse"], [data-ss-shape="circle"]) .canvas-node-container { border-radius: 50%; }
+.canvas-node[data-ss-shape="pill"] .canvas-node-content { padding: 0 calc(var(--canvas-node-height) * 0.25); }
+
+/* text area inside non-rectangular shapes */
+.canvas-node[data-ss-shape] .canvas-node-container {
+	padding: calc(var(--canvas-node-height) * var(--ss-pad-y, 0)) calc(var(--canvas-node-width) * var(--ss-pad-x, 0)) calc(var(--canvas-node-height) * var(--ss-pad-b, var(--ss-pad-y, 0)));
+}
+.canvas-node[data-ss-shape]:not([data-ss-padding]):not([data-ss-shape="rounded"]) .canvas-node-content .markdown-preview-view {
+	padding-left: 4px;
+	padding-right: 4px;
+}
+/* inside shapes, the tint goes on the whole shape, not on an inner rectangle */
+.canvas-node[data-ss-shape] .canvas-node-content { background-color: transparent; }
+.canvas-node.is-themed[data-ss-shape]:not([data-ss-fill]):not([data-ss-svg-shape]) .canvas-node-container {
+	background-color: color-mix(in srgb, var(--canvas-color) 7%, var(--background-primary));
+}
+
+/* fill (native-shaped cards) */
+.canvas-node[data-ss-fill] .canvas-node-content { background-color: transparent; }
+.canvas-node[data-ss-fill="none"] .canvas-node-container { background: transparent; }
+.canvas-node[data-ss-fill="soft"] .canvas-node-container { background: color-mix(in srgb, var(--ss-fc) 18%, var(--background-primary)); }
+.canvas-node[data-ss-fill="solid"] .canvas-node-container { background: var(--ss-fc); }
+.canvas-node[data-ss-fill="gradient"] .canvas-node-container {
+	background: linear-gradient(135deg, color-mix(in srgb, var(--ss-fc) 50%, var(--background-primary)), color-mix(in srgb, var(--ss-fc) 6%, var(--background-primary)));
+}
+.canvas-node[data-ss-fill="glass"] .canvas-node-container {
+	background: color-mix(in srgb, var(--background-primary) 45%, transparent);
+	-webkit-backdrop-filter: blur(10px) saturate(1.4);
+	backdrop-filter: blur(10px) saturate(1.4);
+}
+.canvas-node[data-ss-fill="paper"] .canvas-node-container {
+	background-color: color-mix(in srgb, var(--ss-fc) 10%, var(--background-primary));
+	background-image:
+		linear-gradient(90deg, transparent 28px, color-mix(in srgb, var(--color-red) 45%, transparent) 28px, color-mix(in srgb, var(--color-red) 45%, transparent) 29px, transparent 29px),
+		repeating-linear-gradient(transparent 0, transparent calc(1.5em - 1px), color-mix(in srgb, var(--ss-fc) 35%, transparent) calc(1.5em - 1px), color-mix(in srgb, var(--ss-fc) 35%, transparent) 1.5em);
+}
+.canvas-node[data-ss-fill="paper"] .canvas-node-content { padding-left: 24px; }
+/* readable text on solid fills (unless a text color was chosen) */
+.canvas-node[data-ss-fill="solid"]:not([data-ss-text-color]) .canvas-node-content {
+	--text-normal: var(--text-on-accent);
+	--h1-color: var(--text-on-accent);
+	--h2-color: var(--text-on-accent);
+	--h3-color: var(--text-on-accent);
+	--h4-color: var(--text-on-accent);
+	--h5-color: var(--text-on-accent);
+	--h6-color: var(--text-on-accent);
+	color: var(--text-on-accent);
+}
+
+/* border (native-shaped cards). Selected cards keep Obsidian's highlight. */
+.canvas-node[data-ss-border] .canvas-node-container { border-style: var(--ss-border-style, solid); }
+.canvas-node[data-ss-border="dashed"] { --ss-border-style: dashed; }
+.canvas-node[data-ss-border="dotted"] { --ss-border-style: dotted; }
+.canvas-node[data-ss-border="double"] { --ss-border-style: double; }
+.canvas-node[data-ss-border="double"] .canvas-node-container { border-width: max(4px, var(--ss-border-width, 4px)); }
+.canvas-node[data-ss-border-width] .canvas-node-container { border-width: var(--ss-border-width); }
+.canvas-node:is([data-ss-border], [data-ss-border-width], [data-ss-border-color]):not(.is-selected):not(.is-focused) .canvas-node-container {
+	box-shadow: var(--shadow-stationary);
+}
+.canvas-node[data-ss-border-color]:not(.is-selected):not(.is-focused) .canvas-node-container {
+	border-color: var(--ss-border-color);
+}
+.canvas-node[data-ss-border="none"]:not(.is-selected):not(.is-focused) .canvas-node-container {
+	border-color: transparent;
+	box-shadow: none;
+}
+
+/* shadow (drawn around the real outline, so it follows every shape) */
+.canvas-node[data-ss-shadow]:not(.is-selected):not(.is-focused) .canvas-node-container { box-shadow: none; }
+.canvas-node[data-ss-shadow="soft"] { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14)); }
+.canvas-node[data-ss-shadow="medium"] { filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2)); }
+.canvas-node[data-ss-shadow="strong"] { filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.32)); }
+.canvas-node[data-ss-shadow="float"] { filter: drop-shadow(0 22px 18px rgba(0, 0, 0, 0.2)); }
+.canvas-node[data-ss-shadow="glow"] { filter: drop-shadow(0 0 6px var(--ss-fc)) drop-shadow(0 0 16px color-mix(in srgb, var(--ss-fc) 60%, transparent)); }
+.canvas-node[data-ss-shadow="retro"] { filter: drop-shadow(5px 5px 0 var(--ss-border-color, var(--text-normal))); }
+
+/* opacity and rotation */
+.canvas-node[data-ss-opacity] > :is(.canvas-node-container, svg.ss-shape) { opacity: var(--ss-opacity); }
+.canvas-node[data-ss-rotate] > :is(.canvas-node-container, svg.ss-shape) { transform: rotate(var(--ss-rotate)); }
+
+/* ---------- SVG shapes (diamond, hexagon, cylinder, star, cloud...) ---------- */
+.canvas-node[data-ss-svg-shape] .canvas-node-container,
+.canvas-node[data-ss-svg-shape].is-themed .canvas-node-container,
+.canvas-node[data-ss-svg-shape].is-selected .canvas-node-container,
+.canvas-node[data-ss-svg-shape].is-focused .canvas-node-container {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+}
+.canvas-node[data-ss-svg-shape] .canvas-node-content { background-color: transparent; }
+
+.canvas-node > svg.ss-shape {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+.canvas-node > svg.ss-shape .ss-shape-body {
+	fill: var(--background-primary);
+	stroke: var(--canvas-color);
+	stroke-width: var(--ss-border-width, 1.5px);
+	stroke-linejoin: round;
+}
+.canvas-node.is-themed > svg.ss-shape .ss-shape-body {
+	fill: color-mix(in srgb, var(--canvas-color) 9%, var(--background-primary));
+	stroke-width: var(--ss-border-width, 2px);
+}
+.canvas-node > svg.ss-shape .ss-shape-extra {
+	fill: none;
+	stroke: var(--canvas-color);
+	stroke-width: var(--ss-border-width, 1.5px);
+}
+.canvas-node[data-ss-border-color] > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) { stroke: var(--ss-border-color); }
+.canvas-node:is(.is-selected, .is-focused) > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) {
+	stroke: var(--color-accent);
+	stroke-width: calc(var(--ss-border-width, 1.5px) + 1.5px);
+}
+.canvas-node[data-ss-border="dashed"] > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) { stroke-dasharray: 8 6; }
+.canvas-node[data-ss-border="dotted"] > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) { stroke-dasharray: 0.5 5; stroke-linecap: round; }
+.canvas-node[data-ss-border="double"] > svg.ss-shape .ss-shape-body { stroke-width: max(4px, var(--ss-border-width, 4px)); }
+.canvas-node[data-ss-border="none"]:not(.is-selected):not(.is-focused) > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) { stroke: transparent; }
+.canvas-node[data-ss-fill="none"] > svg.ss-shape .ss-shape-body { fill: transparent; }
+.canvas-node:is([data-ss-fill="soft"], [data-ss-fill="paper"]) > svg.ss-shape .ss-shape-body { fill: color-mix(in srgb, var(--ss-fc) 18%, var(--background-primary)); }
+.canvas-node[data-ss-fill="solid"] > svg.ss-shape .ss-shape-body { fill: var(--ss-fc); }
+.canvas-node[data-ss-fill="glass"] > svg.ss-shape .ss-shape-body { fill: color-mix(in srgb, var(--background-primary) 50%, transparent); }
+.canvas-node[data-ss-fill="gradient"] > svg.ss-shape .ss-shape-body { fill: var(--ss-gradient); }
+.canvas-node > svg.ss-shape .ss-stop-1 { stop-color: color-mix(in srgb, var(--ss-fc, var(--canvas-color)) 50%, var(--background-primary)); }
+.canvas-node > svg.ss-shape .ss-stop-2 { stop-color: color-mix(in srgb, var(--ss-fc, var(--canvas-color)) 6%, var(--background-primary)); }
+.canvas-node[data-ss-fill-color]:not([data-ss-fill]) > svg.ss-shape .ss-shape-body { fill: color-mix(in srgb, var(--ss-fc) 18%, var(--background-primary)); }
+.canvas-node[data-ss-svg-shape][data-ss-fill="paper"] .canvas-node-content { padding-left: 0; }
+
+/* =====================================================================
+   Arrows (edges)
+   ===================================================================== */
+g[data-ss-edge] {
+	--ss-w: calc(var(--ss-edge-width, 2) * 1px * var(--zoom-multiplier, 1));
+}
+g[data-ss-edge-width] .canvas-display-path {
+	stroke-width: var(--ss-w);
+}
+g[data-ss-edge-width] .canvas-path-end {
+	transform: scale(calc(var(--zoom-multiplier, 1) * max(1, var(--ss-edge-width) / 2.5)));
+}
+g[data-ss-edge][data-ss-arrow-size] .canvas-path-end {
+	transform: scale(calc(var(--zoom-multiplier, 1) * var(--ss-arrow-size)));
+}
+g[data-ss-edge-pattern="dashed"] .canvas-display-path { stroke-dasharray: calc(var(--ss-w) * 4) calc(var(--ss-w) * 3); }
+g[data-ss-edge-pattern="long-dash"] .canvas-display-path { stroke-dasharray: calc(var(--ss-w) * 10) calc(var(--ss-w) * 5); }
+g[data-ss-edge-pattern="dotted"] .canvas-display-path { stroke-dasharray: 0 calc(var(--ss-w) * 2.5); stroke-linecap: round; }
+g[data-ss-edge-pattern="dash-dot"] .canvas-display-path { stroke-dasharray: calc(var(--ss-w) * 6) calc(var(--ss-w) * 3) 0 calc(var(--ss-w) * 3); stroke-linecap: round; }
+g[data-ss-edge-flow]:not([data-ss-edge-pattern]) .canvas-display-path { stroke-dasharray: calc(var(--ss-w) * 4) calc(var(--ss-w) * 3); }
+g[data-ss-edge-flow] .canvas-display-path { animation: ss-flow 18s linear infinite; }
+g[data-ss-edge-flow="slow"] .canvas-display-path { animation-duration: 32s; }
+g[data-ss-edge-flow="fast"] .canvas-display-path { animation-duration: 8s; }
+g[data-ss-edge-flow="reverse"] .canvas-display-path { animation-direction: reverse; }
+g[data-ss-edge-glow] .canvas-display-path { filter: drop-shadow(0 0 3px var(--canvas-color)) drop-shadow(0 0 8px var(--canvas-color)); }
+@keyframes ss-flow {
+	to { stroke-dashoffset: calc(var(--ss-w) * -420); }
+}
+@media (prefers-reduced-motion: reduce) {
+	g[data-ss-edge-flow] .canvas-display-path { animation: none; }
+}
+[data-ss-label-size] {
+	font-size: var(--ss-label-size) !important;
+}
+[data-ss-label-size] :is(.canvas-path-label, textarea) {
+	font-size: var(--ss-label-size) !important;
+}
+
+/* =====================================================================
+   Menus and inspector (built from Obsidian's own components)
+   ===================================================================== */
+.ss-swatch-icon svg {
+	color: var(--ss-swatch);
+	fill: var(--ss-swatch);
+	stroke: var(--background-modifier-border-hover);
+}
+.ss-hidden-color-input {
+	position: fixed;
+	left: -100px;
+	top: -100px;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+.ss-prompt-input {
+	width: 100%;
+}
+
+.ss-inspector {
+	padding: var(--size-4-2) var(--size-4-3);
+}
+.ss-inspector .setting-item {
+	padding: var(--size-4-2) 0;
+}
+.ss-inspector .setting-item-heading {
+	padding-top: var(--size-4-4);
+}
+.ss-inspector-title {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding-bottom: var(--size-4-1);
+}
+.ss-inspector-empty {
+	color: var(--text-muted);
+	text-align: center;
+	padding: var(--size-4-8) var(--size-4-4);
+}
+.ss-inspector .extra-setting-button.is-active {
+	color: var(--interactive-accent);
+	background-color: var(--background-modifier-hover);
+}
+.ss-slider-value {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	min-width: 4em;
+	text-align: right;
+}
+.ss-color-setting .setting-item-info {
+	flex: 1 1 auto;
+}
+.ss-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: var(--size-4-1);
+}
+.ss-swatch {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--ss-swatch);
+	border: 1px solid var(--background-modifier-border-hover);
+	cursor: var(--cursor);
+}
+.ss-swatch.is-active {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+.ss-shape-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+	gap: 2px;
+	padding: var(--size-4-1) 0 var(--size-4-2);
+}
+.ss-shape-btn {
+	justify-content: center;
+}
+.ss-shape-btn.is-active {
+	color: var(--interactive-accent);
+	background-color: var(--background-modifier-hover);
+}
+.ss-preset-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	padding-bottom: var(--size-4-4);
+}
+.ss-preset-chip {
+	font-size: var(--font-ui-small);
+}

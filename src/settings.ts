@@ -1,0 +1,182 @@
+import { App, Notice, PluginSettingTab, Setting } from "obsidian";
+import type CanvasStyleStudio from "./main";
+import { EdgeStyle, NodeStyle } from "./model";
+import { FontSuggestModal, TextPromptModal } from "./modals";
+
+export interface Preset {
+	name: string;
+	node?: NodeStyle;
+	edge?: EdgeStyle;
+	/** Native canvas color ("1".."6" or "#rrggbb"), optional. */
+	color?: string;
+}
+
+export interface Settings {
+	toolbar: { text: boolean; shape: boolean; look: boolean; format: boolean; edge: boolean; quick: boolean };
+	contextMenu: boolean;
+	customFonts: string[];
+	presets: Preset[];
+	recentColors: string[];
+	circleKeepsSquare: boolean;
+}
+
+export const DEFAULT_PRESETS: Preset[] = [
+	{ name: "Big title", node: { fontSize: 48, fontWeight: 800, align: "center", valign: "middle", fill: "none", borderStyle: "none", shadow: "none" } },
+	{ name: "Section header", node: { fontSize: 28, fontWeight: 700, align: "center", valign: "middle", fill: "soft", radius: 12 } },
+	{ name: "Sticky note", node: { shape: "note", fill: "solid", fillColor: "#ffe873", textColor: "#2b2b2b", fontFamily: "hand", fontSize: 20, shadow: "float", rotate: -2, borderStyle: "none" } },
+	{ name: "Warning", node: { fill: "soft", fillColor: "var(--color-red)", borderColor: "var(--color-red)", borderWidth: 2, fontWeight: 600 } },
+	{ name: "Tip", node: { fill: "soft", fillColor: "var(--color-green)", borderColor: "var(--color-green)", borderWidth: 2, radius: 16 } },
+	{ name: "Quote", node: { fontFamily: "serif", italic: true, fontSize: 22, align: "center", valign: "middle", fill: "soft", borderStyle: "none", shadow: "none" } },
+	{ name: "Decision (diamond)", node: { shape: "diamond", align: "center", valign: "middle", fontWeight: 600 } },
+	{ name: "Start / End (pill)", node: { shape: "pill", align: "center", valign: "middle", fontWeight: 600, fill: "solid", fillColor: "var(--color-green)", textColor: "#ffffff" } },
+	{ name: "Database", node: { shape: "cylinder", align: "center", valign: "middle" } },
+	{ name: "Ghost", node: { fill: "none", borderStyle: "dashed", shadow: "none", textColor: "var(--text-muted)" } },
+	{ name: "Neon", node: { fill: "solid", fillColor: "#0d0f1a", borderColor: "#22e1ff", borderWidth: 2, textColor: "#22e1ff", textShadow: "neon", shadow: "glow", fontFamily: "mono", radius: 12, align: "center", valign: "middle" } },
+	{ name: "Retro card", node: { borderStyle: "solid", borderWidth: 3, borderColor: "var(--text-normal)", shadow: "retro", radius: 0, fontWeight: 600 } },
+	{ name: "Dashed arrow", edge: { pattern: "dashed", width: 2 } },
+	{ name: "Flowing arrow", edge: { pattern: "dashed", flow: "normal", width: 3 } },
+];
+
+export const DEFAULT_SETTINGS: Settings = {
+	toolbar: { text: true, shape: true, look: true, format: true, edge: true, quick: true },
+	contextMenu: true,
+	customFonts: [],
+	presets: DEFAULT_PRESETS.map((p) => JSON.parse(JSON.stringify(p))),
+	recentColors: [],
+	circleKeepsSquare: true,
+};
+
+export class StudioSettingTab extends PluginSettingTab {
+	constructor(app: App, private plugin: CanvasStyleStudio) {
+		super(app, plugin);
+	}
+
+	display(): void {
+		const { containerEl } = this;
+		const s = this.plugin.settings;
+		containerEl.empty();
+
+		new Setting(containerEl).setName("Card toolbar").setHeading();
+		const tb: [keyof Settings["toolbar"], string, string][] = [
+			["quick", "Quick buttons", "Smaller text, bigger text and bold, right in the card toolbar."],
+			["text", "Text menu", "Size, font, weight, italic, underline, case, alignment, spacing, text color."],
+			["shape", "Shape menu", "Rectangle, pill, ellipse, diamond, hexagon, cylinder, star, cloud and more."],
+			["look", "Card look menu", "Fill, border, corners, shadow, opacity, rotation, padding."],
+			["format", "Format menu", "Copy, paste and reset styles, apply and save presets."],
+			["edge", "Arrow menu", "Thickness, dashes, animation, glow, arrow heads (shown when an arrow is selected)."],
+		];
+		for (const [key, name, desc] of tb) {
+			new Setting(containerEl).setName(name).setDesc(desc).addToggle((t) =>
+				t.setValue(s.toolbar[key]).onChange(async (v) => {
+					s.toolbar[key] = v;
+					await this.plugin.saveSettings();
+				}),
+			);
+		}
+
+		new Setting(containerEl)
+			.setName("Right-click menu")
+			.setDesc("Add a \"Style\" submenu when you right-click a card, a selection or an arrow.")
+			.addToggle((t) =>
+				t.setValue(s.contextMenu).onChange(async (v) => {
+					s.contextMenu = v;
+					await this.plugin.saveSettings();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Circle keeps the card square")
+			.setDesc("When you pick the Circle shape, the card is resized so that width = height.")
+			.addToggle((t) =>
+				t.setValue(s.circleKeepsSquare).onChange(async (v) => {
+					s.circleKeepsSquare = v;
+					await this.plugin.saveSettings();
+				}),
+			);
+
+		new Setting(containerEl).setName("Fonts").setHeading();
+		new Setting(containerEl)
+			.setName("Your fonts")
+			.setDesc("Extra fonts shown in the Font menu. One font family name per line (it must be installed on this device).")
+			.addTextArea((t) => {
+				t.setValue(s.customFonts.join("\n")).onChange(async (v) => {
+					s.customFonts = v.split("\n").map((x) => x.trim()).filter(Boolean);
+					await this.plugin.saveSettings();
+				});
+				t.inputEl.rows = 5;
+			});
+		new Setting(containerEl)
+			.setName("Add an installed font")
+			.setDesc("Search the fonts installed on this computer and add one to the list.")
+			.addButton((b) =>
+				b.setButtonText("Browse installed fonts").onClick(async () => {
+					const families = await listInstalledFonts();
+					if (!families.length) {
+						new Notice("This device does not let Obsidian list its fonts. Type the font name in the box above instead.");
+						return;
+					}
+					new FontSuggestModal(this.app, families, async (f) => {
+						if (!s.customFonts.includes(f)) s.customFonts.push(f);
+						await this.plugin.saveSettings();
+						this.display();
+					}).open();
+				}),
+			);
+
+		new Setting(containerEl).setName("Presets").setHeading();
+		containerEl.createEl("p", {
+			cls: "setting-item-description",
+			text: "A preset is a saved style. Select a card, then use Format > Save style as preset. Apply a preset from Format > Presets, the inspector, or the \"Apply preset\" command.",
+		});
+		s.presets.forEach((p, i) => {
+			const kinds = [p.node ? "card" : "", p.edge ? "arrow" : ""].filter(Boolean).join(" + ");
+			new Setting(containerEl)
+				.setName(p.name)
+				.setDesc(kinds)
+				.addExtraButton((b) =>
+					b.setIcon("pencil").setTooltip("Rename").onClick(() => {
+						new TextPromptModal(this.app, "Rename preset", p.name, async (v) => {
+							p.name = v;
+							await this.plugin.saveSettings();
+							this.display();
+						}).open();
+					}),
+				)
+				.addExtraButton((b) =>
+					b.setIcon("arrow-up").setTooltip("Move up").setDisabled(i === 0).onClick(async () => {
+						if (i === 0) return;
+						[s.presets[i - 1], s.presets[i]] = [s.presets[i], s.presets[i - 1]];
+						await this.plugin.saveSettings();
+						this.display();
+					}),
+				)
+				.addExtraButton((b) =>
+					b.setIcon("trash-2").setTooltip("Delete").onClick(async () => {
+						s.presets.splice(i, 1);
+						await this.plugin.saveSettings();
+						this.display();
+					}),
+				);
+		});
+		new Setting(containerEl).addButton((b) =>
+			b.setButtonText("Restore built-in presets").onClick(async () => {
+				for (const d of DEFAULT_PRESETS) {
+					if (!s.presets.some((p) => p.name === d.name)) s.presets.push(JSON.parse(JSON.stringify(d)));
+				}
+				await this.plugin.saveSettings();
+				this.display();
+			}),
+		);
+	}
+}
+
+export async function listInstalledFonts(): Promise<string[]> {
+	const q = (window as any).queryLocalFonts;
+	if (typeof q !== "function") return [];
+	try {
+		const fonts: any[] = await q();
+		return Array.from(new Set(fonts.map((f) => f.family as string))).sort((a, b) => a.localeCompare(b));
+	} catch {
+		return [];
+	}
+}

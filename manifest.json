@@ -1,0 +1,10 @@
+{
+  "id": "canvas-style-studio",
+  "name": "Canvas Style Studio",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Style every Canvas card and arrow: text size, fonts, bold, colors, alignment, 18 shapes, borders, fills, shadows, arrows, presets, format painter and a style inspector.",
+  "author": "Yann Bellec",
+  "authorUrl": "https://github.com/yannbellec",
+  "isDesktopOnly": false
+}
