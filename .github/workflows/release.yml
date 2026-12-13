@@ -1,10 +1,15 @@
 name: Release
 
-# Push a tag like 1.0.1 (same as manifest.json "version") to build and publish a release.
+# Publishes a GitHub release named after the "version" in manifest.json
+# (for example 1.0.1), with main.js, manifest.json and styles.css attached.
+# Runs when manifest.json changes on main, on a pushed tag, or by hand
+# (Actions tab > Release > Run workflow).
 on:
   push:
-    tags:
-      - "*"
+    branches: [main]
+    paths: [manifest.json, .github/workflows/release.yml]
+    tags: ["*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -19,13 +24,13 @@ jobs:
           node-version: "20"
       - run: npm ci
       - run: npm run build
-      - name: Create release
+      - name: Publish release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${GITHUB_REF#refs/tags/}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" main.js manifest.json styles.css --clobber
+          version=$(node -p "require('./manifest.json').version")
+          if gh release view "$version" >/dev/null 2>&1; then
+            gh release upload "$version" main.js manifest.json styles.css --clobber
           else
-            gh release create "$tag" --title "$tag" --generate-notes main.js manifest.json styles.css
+            gh release create "$version" --target "$GITHUB_SHA" --title "$version" --notes-file CHANGELOG.md main.js manifest.json styles.css
           fi
