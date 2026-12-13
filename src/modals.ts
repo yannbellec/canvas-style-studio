@@ -1,8 +1,8 @@
-import { App, FuzzySuggestModal, Modal, Setting } from "obsidian";
+import { App, FuzzyMatch, FuzzySuggestModal, Modal, Setting } from "obsidian";
 
 export class TextPromptModal extends Modal {
 	private value: string;
-	constructor(app: App, private heading: string, initial: string, private onSubmit: (v: string) => void, private placeholder = "") {
+	constructor(app: App, private heading: string, initial: string, private onSubmit: (v: string) => void | Promise<void>, private placeholder = "") {
 		super(app);
 		this.value = initial;
 	}
@@ -13,7 +13,7 @@ export class TextPromptModal extends Modal {
 			const v = this.value.trim();
 			if (!v) return;
 			this.close();
-			this.onSubmit(v);
+			void Promise.resolve(this.onSubmit(v));
 		};
 		new Setting(this.contentEl).addText((t) => {
 			t.setValue(this.value).setPlaceholder(this.placeholder).onChange((v) => (this.value = v));
@@ -52,7 +52,7 @@ export class NumberPromptModal extends TextPromptModal {
 }
 
 export class FontSuggestModal extends FuzzySuggestModal<string> {
-	constructor(app: App, private fonts: string[], private onPick: (f: string) => void) {
+	constructor(app: App, private fonts: string[], private onPick: (f: string) => void | Promise<void>) {
 		super(app);
 		this.setPlaceholder("Type a font name...");
 	}
@@ -62,12 +62,12 @@ export class FontSuggestModal extends FuzzySuggestModal<string> {
 	getItemText(item: string): string {
 		return item;
 	}
-	renderSuggestion(item: any, el: HTMLElement) {
+	renderSuggestion(item: FuzzyMatch<string>, el: HTMLElement) {
 		el.setText(item.item);
 		el.style.fontFamily = `'${item.item}'`;
 	}
 	onChooseItem(item: string): void {
-		this.onPick(item);
+		void Promise.resolve(this.onPick(item));
 	}
 }
 
@@ -89,7 +89,7 @@ export class ListSuggestModal<T> extends FuzzySuggestModal<T> {
 
 /** Opens the system color picker and returns the chosen color (hex). */
 export function pickColor(initial: string | undefined, onPick: (hex: string) => void) {
-	const input = document.body.createEl("input", { type: "color", cls: "ss-hidden-color-input" });
+	const input = activeDocument.body.createEl("input", { type: "color", cls: "ss-hidden-color-input" });
 	input.value = /^#[0-9a-f]{6}$/i.test(initial ?? "") ? (initial as string) : "#3b82f6";
 	let done = false;
 	const finish = () => {

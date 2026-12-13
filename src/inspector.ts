@@ -6,7 +6,7 @@ import type CanvasStyleStudio from "./main";
 import { CanvasEdge, CanvasNode, getEdgeStyle, getNodeStyle, selectionOf } from "./canvas";
 import {
 	ALIGNS, BORDER_STYLES, BUILTIN_FONTS, CASES, COLORS, EDGE_FLOWS, EDGE_PATTERNS, EdgeStyle, FILLS, LETTER_SPACINGS,
-	LINE_HEIGHTS, NodeStyle, Option, SHADOWS, SHAPES, TEXT_SHADOWS, VALIGNS, WEIGHTS,
+	LINE_HEIGHTS, NodeStyle, Option, SHADOWS, MOTIONS, SHAPES, TEXT_SHADOWS, VALIGNS, WEIGHTS,
 } from "./model";
 
 export const INSPECTOR_VIEW = "canvas-style-studio-inspector";
@@ -78,7 +78,7 @@ export class InspectorView extends ItemView {
 		const s = new Setting(el).setName(name);
 		const valueEl = s.controlEl.createSpan({ cls: "ss-slider-value", text: current !== undefined ? `${current}${unit}` : "Default" });
 		s.addSlider((sl) => {
-			sl.setLimits(min, max, step).setValue(current ?? fallback).setDynamicTooltip();
+			sl.setLimits(min, max, step).setValue(current ?? fallback);
 			sl.onChange((v) => {
 				valueEl.setText(`${v}${unit}`);
 				onChange(v);
@@ -179,6 +179,7 @@ export class InspectorView extends ItemView {
 
 		new Setting(el).setName("Effects").setHeading();
 		this.dropdown(el, "Shadow", SHADOWS, st.shadow, (v) => set("shadow", v));
+		this.dropdown(el, "Animation", MOTIONS, st.motion, (v) => set("motion", v));
 		this.slider(el, "Opacity", 5, 100, 5, st.opacity !== undefined ? Math.round(st.opacity * 100) : undefined, 100, (v) => set("opacity", v === undefined || v === 100 ? undefined : v / 100), " %");
 		this.slider(el, "Rotation", -180, 180, 1, st.rotate, 0, (v) => set("rotate", v || undefined), " deg");
 		this.slider(el, "Inner margin", 0, 96, 2, st.padding, 16, (v) => set("padding", v), " px");

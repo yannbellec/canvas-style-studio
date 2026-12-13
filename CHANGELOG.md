@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0
+
+### New
+- Modern fills: **Aurora** (two-tone gradient) and **Neon outline**. Frosted glass now has a light sheen.
+- **Gradient text** effect.
+- **Animations** for cards: breathing glow, flowing colors, floating, orbiting light, shimmer. They stop when your system asks for reduced motion.
+- 3 new presets: Aurora, Glass, Cyber.
+- New dark demo GIF and images.
+
+### Fixed
+- Frosted glass no longer shows a blurred rectangle behind SVG shapes.
+- Text inside the Cross shape no longer breaks in the middle of a word.
+
+### Code quality (Obsidian review)
+- Minimum Obsidian version is now 1.7.2 (the inspector uses the async revealLeaf API).
+- Typed all Canvas internals, no more `any`; promises are awaited or marked; uses the active window document.
+- Replaced the `builtin-modules` package with Node's own list.
+- Release files now carry GitHub build attestations.
+
 ## 1.0.1 (2026-12-13)
 
 - Shorter plugin description for the Obsidian community directory

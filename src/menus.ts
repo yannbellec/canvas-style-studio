@@ -2,11 +2,11 @@
 
 import { Menu, MenuItem } from "obsidian";
 import type CanvasStyleStudio from "./main";
-import { CanvasEdge, CanvasNode, getEdgeStyle, getNodeStyle } from "./canvas";
+import { CanvasEdge, CanvasItemData, CanvasNode, getEdgeStyle, getNodeStyle } from "./canvas";
 import {
 	ALIGNS, BORDER_STYLES, BORDER_WIDTHS, BUILTIN_FONTS, CASES, COLORS, EDGE_FLOWS, EDGE_PATTERNS, EDGE_WIDTHS,
 	EdgeStyle, FILLS, FONT_SIZES, LETTER_SPACINGS, LINE_HEIGHTS, NodeStyle, OPACITIES, Option, PADDINGS, RADII,
-	ROTATIONS, SHADOWS, SHAPES, TEXT_SHADOWS, VALIGNS, WEIGHTS, fontCss,
+	ROTATIONS, SHADOWS, MOTIONS, SHAPES, TEXT_SHADOWS, VALIGNS, WEIGHTS, fontCss,
 } from "./model";
 import { NumberPromptModal, TextPromptModal, pickColor } from "./modals";
 
@@ -16,9 +16,9 @@ type EdgeKey = keyof EdgeStyle;
 function sub(menu: Menu, title: string, icon: string, build: (m: Menu) => void) {
 	menu.addItem((item) => {
 		item.setTitle(title).setIcon(icon);
-		const fn = (item as any).setSubmenu;
-		if (typeof fn === "function") {
-			build(fn.call(item) as Menu);
+		const withSub = item as MenuItem & { setSubmenu?: () => Menu };
+		if (typeof withSub.setSubmenu === "function") {
+			build(withSub.setSubmenu());
 		} else {
 			// Very old Obsidian: no submenus, open a separate menu instead.
 			item.onClick((evt) => {
@@ -31,12 +31,12 @@ function sub(menu: Menu, title: string, icon: string, build: (m: Menu) => void) 
 }
 
 function check(item: MenuItem, on: boolean) {
-	(item as any).setChecked?.(on);
+	item.setChecked(on);
 }
 
 function swatch(item: MenuItem, css: string) {
 	item.setIcon("circle");
-	const iconEl: HTMLElement | undefined = (item as any).iconEl;
+	const iconEl = (item as MenuItem & { iconEl?: HTMLElement }).iconEl;
 	if (iconEl) {
 		iconEl.addClass("ss-swatch-icon");
 		iconEl.style.setProperty("--ss-swatch", css);
@@ -54,7 +54,7 @@ export class MenuBuilder {
 		this.plugin.updateNodes(nodes, (s) => ({ ...s, [key]: value }));
 	}
 
-	private optionList<K extends NodeKey>(m: Menu, nodes: CanvasNode[], key: K, options: Option<any>[]) {
+	private optionList<K extends NodeKey>(m: Menu, nodes: CanvasNode[], key: K, options: Option<NodeStyle[K]>[]) {
 		const cur = this.first(nodes)[key];
 		for (const o of options) {
 			m.addItem((i) => {
@@ -69,13 +69,13 @@ export class MenuBuilder {
 		const cur = this.first(nodes)[key] as unknown as number | undefined;
 		if (withDefault) {
 			m.addItem((i) => {
-				i.setTitle("Default").onClick(() => this.setNode(nodes, key, undefined as any));
+				i.setTitle("Default").onClick(() => this.setNode(nodes, key, undefined));
 				check(i, cur === undefined);
 			});
 		}
 		for (const v of values) {
 			m.addItem((i) => {
-				i.setTitle(fmt(v)).onClick(() => this.setNode(nodes, key, v as any));
+				i.setTitle(fmt(v)).onClick(() => this.setNode(nodes, key, v as NodeStyle[K]));
 				check(i, cur === v);
 			});
 		}
@@ -84,7 +84,7 @@ export class MenuBuilder {
 			i
 				.setTitle("Custom...")
 				.setIcon("pencil")
-				.onClick(() => new NumberPromptModal(this.plugin.app, prompt, cur, (n) => this.setNode(nodes, key, n as any), unit).open()),
+				.onClick(() => new NumberPromptModal(this.plugin.app, prompt, cur, (n) => this.setNode(nodes, key, n as NodeStyle[K]), unit).open()),
 		);
 	}
 
@@ -164,7 +164,7 @@ export class MenuBuilder {
 			for (const f of BUILTIN_FONTS) {
 				s.addItem((i) => {
 					i.setTitle(f.label).onClick(() => this.setNode(nodes, "fontFamily", f.id));
-					(i as any).titleEl?.style.setProperty("font-family", f.css);
+					(i as MenuItem & { titleEl?: HTMLElement }).titleEl?.style.setProperty("font-family", f.css);
 					check(i, st.fontFamily === f.id);
 				});
 			}
@@ -174,7 +174,7 @@ export class MenuBuilder {
 				for (const f of custom) {
 					s.addItem((i) => {
 						i.setTitle(f).onClick(() => this.setNode(nodes, "fontFamily", f));
-						(i as any).titleEl?.style.setProperty("font-family", fontCss(f));
+						(i as MenuItem & { titleEl?: HTMLElement }).titleEl?.style.setProperty("font-family", fontCss(f));
 						check(i, st.fontFamily === f);
 					});
 				}
@@ -202,7 +202,7 @@ export class MenuBuilder {
 		];
 		for (const [k, label, icon] of toggles) {
 			m.addItem((i) => {
-				i.setTitle(label).setIcon(icon).onClick(() => this.setNode(nodes, k, !st[k] as any));
+				i.setTitle(label).setIcon(icon).onClick(() => this.setNode(nodes, k, !st[k]));
 				check(i, !!st[k]);
 			});
 		}
@@ -246,6 +246,7 @@ export class MenuBuilder {
 		);
 		m.addSeparator();
 		sub(m, "Shadow", "layers", (s) => this.optionList(s, nodes, "shadow", SHADOWS));
+		sub(m, "Animation", "sparkles", (s) => this.optionList(s, nodes, "motion", MOTIONS));
 		sub(m, "Opacity", "eye", (s) =>
 			this.numberList(s, nodes, "opacity", OPACITIES, (n) => `${Math.round(n * 100)} %`, "Opacity (0 to 100 %)", "%", false),
 		);
@@ -294,7 +295,7 @@ export class MenuBuilder {
 	edgeMenu(m: Menu, edges: CanvasEdge[]) {
 		const st: EdgeStyle = edges.length ? getEdgeStyle(edges[0]) : {};
 		const setE = <K extends EdgeKey>(k: K, v: EdgeStyle[K]) => this.plugin.updateEdges(edges, (s) => ({ ...s, [k]: v }));
-		const list = <K extends EdgeKey>(s: Menu, k: K, opts: Option<any>[]) => {
+		const list = <K extends EdgeKey>(s: Menu, k: K, opts: Option<EdgeStyle[K]>[]) => {
 			for (const o of opts) {
 				s.addItem((i) => {
 					i.setTitle(o.label).onClick(() => setE(k, o.value));
@@ -323,7 +324,7 @@ export class MenuBuilder {
 			check(i, !!st.glow);
 		});
 		m.addSeparator();
-		const data = edges.length ? edges[0].getData() : {};
+		const data: Partial<CanvasItemData> = edges.length ? edges[0].getData() : {};
 		const from = data.fromEnd ?? "none";
 		const to = data.toEnd ?? "arrow";
 		sub(m, "Arrow heads", "move-right", (s) => {

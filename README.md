@@ -6,7 +6,7 @@
 
 [![Release](https://img.shields.io/github/v/release/yannbellec/canvas-style-studio?style=flat-square&color=7c3aed&label=release)](https://github.com/yannbellec/canvas-style-studio/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/yannbellec/canvas-style-studio/total?style=flat-square&color=0891b2&label=downloads)](https://github.com/yannbellec/canvas-style-studio/releases)
-[![Obsidian](https://img.shields.io/badge/Obsidian-1.5%2B-7c3aed?style=flat-square&logo=obsidian&logoColor=white)](https://obsidian.md)
+[![Obsidian](https://img.shields.io/badge/Obsidian-1.7.2%2B-7c3aed?style=flat-square&logo=obsidian&logoColor=white)](https://obsidian.md)
 [![Stars](https://img.shields.io/github/stars/yannbellec/canvas-style-studio?style=flat-square&color=f59e0b)](https://github.com/yannbellec/canvas-style-studio/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](src)
@@ -25,7 +25,7 @@ Text size · fonts · bold · italic · text color · alignment · **24 shapes**
 
 <br>
 
-<img src="docs/demo.gif" alt="Demo: styling a canvas card step by step" width="88%">
+<img src="docs/demo.gif" alt="Demo: presets, shapes, glowing fills, animations and flowing arrows on a real Obsidian canvas" width="100%">
 
 </div>
 
@@ -49,12 +49,13 @@ Canvas is one of the best parts of Obsidian, but every card looks the same: same
 | Bold, italic, underline, strike, case | ❌ | ✅ |
 | Horizontal + vertical alignment | ❌ | ✅ |
 | Shapes | rectangle | ✅ **24 shapes** |
-| Fill styles | tint | ✅ transparent, soft, solid, gradient, frosted glass, lined paper |
+| Fill styles | tint | ✅ transparent, soft, solid, gradient, aurora, neon, frosted glass, lined paper |
+| Animations | ❌ | ✅ breathing glow, flowing colors, floating, orbiting light, shimmer |
 | Borders | 1 style | ✅ solid, dashed, dotted, double, none, any thickness and color |
 | Shadows, opacity, rotation | ❌ | ✅ 7 shadows, any opacity, any angle |
 | Arrow thickness and dashes | ❌ | ✅ + flow animation, glow, head size, label size |
 | Copy / paste style | ❌ | ✅ format painter |
-| Reusable styles | ❌ | ✅ presets (14 built-in + your own) |
+| Reusable styles | ❌ | ✅ presets (17 built-in + your own) |
 | Inspector panel | ❌ | ✅ every option in one sidebar |
 
 ---
@@ -127,7 +128,7 @@ pie showData
 - **Align** left / center / right / justify, and **top / middle / bottom**
 - **Line spacing** and **letter spacing**
 - **Text color**: canvas palette, theme colors, color picker, hex / rgb / named colors, recent colors
-- **Effects**: soft shadow, outline, neon glow
+- **Effects**: soft shadow, outline, neon glow, gradient text
 - Works on text cards, note cards and group labels
 
 </td>
@@ -139,7 +140,8 @@ Rectangle · Rounded · Pill · Ellipse · Circle · Diamond · Hexagon · Octag
 Shapes are real outlines. They follow the card color, the selection highlight, borders, fills, gradients and shadows, and the text stays inside the shape.
 
 ### 🎨 Card look
-- **Fill**: transparent, soft tint, solid, gradient, frosted glass, lined paper
+- **Fill**: transparent, soft tint, solid, gradient, aurora (two-tone), neon outline, frosted glass, lined paper
+- **Animation**: breathing glow, flowing colors, floating, orbiting light, shimmer (turned off for people who ask their system for reduced motion)
 - **Fill color**, **border style**, **border thickness**, **border color**
 - **Corner radius** (any px)
 - **Shadow**: flat, soft, medium, strong, floating, glow, retro
@@ -163,7 +165,7 @@ Shapes are real outlines. They follow the card color, the selection highlight, b
 
 ### 🛠️ Workflow
 - **Format painter**: copy a style, paste it anywhere
-- **Presets**: 14 built-in, save your own in one click, rename / reorder / delete in settings
+- **Presets**: 17 built-in (now with Aurora, Glass and Cyber), save your own in one click, rename / reorder / delete in settings
 - **Style inspector**: a sidebar with dropdowns, sliders and color pickers, like a design tool
 - **Right-click → Style** on cards, selections and arrows
 - **17 commands**, all bindable to hotkeys
@@ -205,13 +207,8 @@ Shapes are real outlines. They follow the card color, the selection highlight, b
 </tr>
 </table>
 
-### Light and dark
-<table>
-<tr>
-<td><img src="docs/showcase-light.png" alt="Light theme"></td>
-<td><img src="docs/showcase-dark.png" alt="Dark theme"></td>
-</tr>
-</table>
+### Everything together
+<img src="docs/showcase.png" alt="A full canvas styled with Canvas Style Studio" width="100%">
 
 ---
 
@@ -225,7 +222,7 @@ Select one or more cards. The usual Canvas toolbar appears above them, now with 
 | <kbd>**B**</kbd> | Bold | Toggles bold |
 | <kbd>T</kbd> | Text style | Size, font, weight, italic, underline, case, alignment, spacing, color, effects |
 | <kbd>◇</kbd> | Card shape | 24 shapes |
-| <kbd>🖌</kbd> | Card look | Fill, border, corners, shadow, opacity, rotation, margin |
+| <kbd>🖌</kbd> | Card look | Fill, border, corners, shadow, animation, opacity, rotation, margin |
 | <kbd>〰</kbd> | Arrow style | Shown when an arrow is selected |
 | <kbd>🧽</kbd> | Format | Copy / paste / reset style, presets, save preset |
 
@@ -346,7 +343,7 @@ Styles live inside your `.canvas` file, in one extra `styleStudio` field per car
 
 | | Status |
 |---|---|
-| Obsidian 1.5+ | ✅ developed and tested on 1.15 |
+| Obsidian 1.7.2+ | ✅ developed and tested on 1.15 |
 | Light and dark themes | ✅ uses your theme's colors |
 | Advanced Canvas | ✅ tested together, buttons sit side by side |
 | Other canvas plugins | ✅ own data field and own `data-ss-*` CSS attributes |
@@ -398,7 +395,8 @@ Like every canvas plugin, Canvas Style Studio hooks into Canvas's internal objec
 - [ ] Import / export preset packs
 - [ ] Per-canvas default style
 - [ ] Custom shapes from SVG
-- [ ] Gradient direction and 2-color gradients
+- [x] Two-tone aurora gradients and animations (1.1.0)
+- [ ] Gradient direction picker
 - [ ] Translations
 
 Got an idea? [Open a feature request](https://github.com/yannbellec/canvas-style-studio/issues/new?template=feature_request.md).

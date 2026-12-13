@@ -284,6 +284,170 @@
 .canvas-node[data-ss-fill-color]:not([data-ss-fill]) > svg.ss-shape .ss-shape-body { fill: color-mix(in srgb, var(--ss-fc) 18%, var(--background-primary)); }
 .canvas-node[data-ss-svg-shape][data-ss-fill="paper"] .canvas-node-content { padding-left: 0; }
 
+/* ---------- Modern fills: aurora, neon, better glass ---------- */
+.canvas-node[data-ss] {
+	--ss-fc2: oklch(from var(--ss-fc) clamp(0.55, l, 0.78) max(c, 0.16) calc(h + 75));
+	--ss-fc3: oklch(from var(--ss-fc) clamp(0.5, l, 0.72) max(c, 0.18) calc(h - 60));
+	--ss-r: var(--ss-radius, var(--radius-m, 8px));
+}
+.canvas-node[data-ss-shape="rounded"] { --ss-r: var(--ss-radius, 24px); }
+.canvas-node[data-ss-shape="pill"] { --ss-r: 9999px; }
+.canvas-node:is([data-ss-shape="ellipse"], [data-ss-shape="circle"]) { --ss-r: 50%; }
+
+.canvas-node[data-ss-fill="aurora"] .canvas-node-container {
+	background: linear-gradient(125deg, var(--ss-fc3), var(--ss-fc) 45%, var(--ss-fc2));
+	background-size: 100% 100%;
+}
+.canvas-node[data-ss-fill="aurora"]:not([data-ss-text-color]) .canvas-node-content {
+	--text-normal: #fff; --h1-color: #fff; --h2-color: #fff; --h3-color: #fff; --h4-color: #fff; color: #fff;
+}
+.canvas-node[data-ss-fill="neon"] .canvas-node-container {
+	background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--ss-fc) 22%, transparent), transparent 60%),
+		color-mix(in srgb, var(--ss-fc) 6%, #07080d);
+	border-color: var(--ss-border-color, var(--ss-fc));
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--ss-fc) 60%, transparent), 0 0 18px color-mix(in srgb, var(--ss-fc) 45%, transparent), inset 0 0 22px color-mix(in srgb, var(--ss-fc) 18%, transparent);
+}
+.canvas-node[data-ss-fill="neon"]:not([data-ss-text-color]) .canvas-node-content {
+	--text-normal: #f2f5ff; --h1-color: #fff; --h2-color: #fff; --h3-color: #fff; color: #f2f5ff;
+}
+.canvas-node[data-ss-fill="glass"] .canvas-node-container {
+	background:
+		linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 55%, color-mix(in srgb, var(--ss-fc) 14%, transparent)),
+		color-mix(in srgb, var(--background-primary) 40%, transparent);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.canvas-node > svg.ss-shape .ss-stop-m { stop-color: color-mix(in srgb, var(--ss-fc, var(--canvas-color)) 28%, var(--background-primary)); }
+.canvas-node[data-ss-fill="aurora"] > svg.ss-shape .ss-shape-body,
+.canvas-node[data-ss-fill="neon"] > svg.ss-shape .ss-shape-body { fill: var(--ss-gradient); }
+.canvas-node[data-ss-fill="aurora"] > svg.ss-shape .ss-stop-1 { stop-color: var(--ss-fc3); }
+.canvas-node[data-ss-fill="aurora"] > svg.ss-shape .ss-stop-m { stop-color: var(--ss-fc); }
+.canvas-node[data-ss-fill="aurora"] > svg.ss-shape .ss-stop-2 { stop-color: var(--ss-fc2); }
+.canvas-node[data-ss-fill="aurora"]:not([data-ss-border-color]) > svg.ss-shape .ss-shape-body { stroke: transparent; }
+.canvas-node[data-ss-fill="neon"] > svg.ss-shape .ss-stop-1 { stop-color: color-mix(in srgb, var(--ss-fc) 26%, #07080d); }
+.canvas-node[data-ss-fill="neon"] > svg.ss-shape :is(.ss-stop-m, .ss-stop-2) { stop-color: color-mix(in srgb, var(--ss-fc) 6%, #07080d); }
+.canvas-node[data-ss-fill="neon"]:not([data-ss-border-color]) > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) { stroke: var(--ss-fc); }
+.canvas-node[data-ss-fill="neon"]:not([data-ss-shadow]):not([data-ss-motion="breathe"]) {
+	filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ss-fc) 55%, transparent));
+}
+.canvas-node[data-ss-fill="neon"][data-ss-svg-shape]:not([data-ss-shadow]):not([data-ss-motion="breathe"]) {
+	filter: drop-shadow(0 0 2px var(--ss-fc)) drop-shadow(0 0 10px color-mix(in srgb, var(--ss-fc) 55%, transparent));
+}
+.canvas-node[data-ss-fill="glass"] > svg.ss-shape .ss-shape-body { fill: var(--ss-gradient); }
+.canvas-node[data-ss-fill="glass"] > svg.ss-shape .ss-stop-1 { stop-color: rgba(255, 255, 255, 0.2); }
+.canvas-node[data-ss-fill="glass"] > svg.ss-shape .ss-stop-m { stop-color: rgba(255, 255, 255, 0.06); }
+.canvas-node[data-ss-fill="glass"] > svg.ss-shape .ss-stop-2 { stop-color: color-mix(in srgb, var(--ss-fc) 18%, transparent); }
+
+/* SVG shapes draw their own body: the rectangle behind them must stay invisible */
+.canvas-node.canvas-node[data-ss-svg-shape][data-ss] .canvas-node-container {
+	background: transparent;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	border-color: transparent;
+	box-shadow: none;
+	animation: none;
+}
+
+/* gradient text */
+.canvas-node[data-ss-text-shadow="gradient"] .canvas-node-content :is(.markdown-preview-sizer, .cm-content),
+.canvas-node[data-ss-text-shadow="gradient"] .canvas-group-label {
+	background-image: linear-gradient(100deg, var(--ss-text-color, var(--ss-fc2)), var(--ss-fc, var(--color-accent)) 50%, var(--ss-fc3));
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+}
+.canvas-node[data-ss-text-shadow="gradient"] .canvas-node-content :is(.markdown-preview-sizer, .cm-content) * {
+	-webkit-text-fill-color: transparent;
+}
+
+/* ---------- Animations ---------- */
+@property --ss-angle {
+	syntax: "<angle>";
+	inherits: true;
+	initial-value: 0deg;
+}
+.canvas-node[data-ss-motion="breathe"] { animation: ss-breathe 2.8s ease-in-out infinite; }
+@keyframes ss-breathe {
+	0%, 100% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ss-fc) 50%, transparent)); }
+	50% { filter: drop-shadow(0 0 10px var(--ss-fc)) drop-shadow(0 0 26px color-mix(in srgb, var(--ss-fc) 60%, transparent)); }
+}
+.canvas-node[data-ss-motion="flow"] .canvas-node-container,
+.canvas-node[data-ss-motion="flow"][data-ss-fill] .canvas-node-container {
+	animation: ss-bg-flow 7s ease-in-out infinite;
+}
+.canvas-node[data-ss-motion="flow"]:not([data-ss-fill]) .canvas-node-container,
+.canvas-node[data-ss-motion="flow"]:is([data-ss-fill="soft"], [data-ss-fill="solid"]) .canvas-node-container {
+	background-image: linear-gradient(125deg, color-mix(in srgb, var(--ss-fc3) 35%, var(--background-primary)), color-mix(in srgb, var(--ss-fc) 35%, var(--background-primary)), color-mix(in srgb, var(--ss-fc2) 35%, var(--background-primary)), color-mix(in srgb, var(--ss-fc3) 35%, var(--background-primary)));
+	background-size: 300% 300%;
+}
+.canvas-node[data-ss-motion="flow"][data-ss-fill="aurora"] .canvas-node-container {
+	background-image: linear-gradient(125deg, var(--ss-fc3), var(--ss-fc), var(--ss-fc2), var(--ss-fc3));
+	background-size: 300% 300%;
+}
+@keyframes ss-bg-flow {
+	0%, 100% { background-position: 0% 50%; }
+	50% { background-position: 100% 50%; }
+}
+.canvas-node[data-ss-motion="float"] > :is(.canvas-node-container, svg.ss-shape) { animation: ss-float 3.6s ease-in-out infinite; }
+@keyframes ss-float {
+	0%, 100% { translate: 0 0; }
+	50% { translate: 0 -8px; }
+}
+/* orbit: a light that travels around the outline */
+.canvas-node[data-ss-motion="orbit"]:not([data-ss-svg-shape])::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: var(--ss-r);
+	padding: 2px;
+	background: conic-gradient(from var(--ss-angle), transparent 0 62%, var(--ss-fc3) 72%, var(--ss-fc) 84%, var(--ss-fc2) 96%, transparent);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+	pointer-events: none;
+	filter: drop-shadow(0 0 6px var(--ss-fc));
+	animation: ss-orbit 3.2s linear infinite;
+}
+@keyframes ss-orbit { to { --ss-angle: 360deg; } }
+.canvas-node > svg.ss-shape .ss-shape-orbit { fill: none; stroke: none; }
+.canvas-node[data-ss-motion="orbit"] > svg.ss-shape .ss-shape-orbit {
+	stroke: var(--ss-fc2);
+	stroke-width: calc(var(--ss-border-width, 2px) + 1.5px);
+	stroke-linecap: round;
+	stroke-dasharray: 16 84;
+	filter: drop-shadow(0 0 4px var(--ss-fc));
+	animation: ss-dash-run 3.2s linear infinite;
+}
+@keyframes ss-dash-run { to { stroke-dashoffset: -100; } }
+/* shimmer: a light sweep across the card */
+.canvas-node[data-ss-motion="shimmer"]:not([data-ss-svg-shape])::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: var(--ss-r);
+	background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 48%, rgba(255, 255, 255, 0.05) 55%, transparent 65%) no-repeat;
+	background-size: 250% 100%;
+	pointer-events: none;
+	z-index: 1;
+	animation: ss-shimmer 3.4s ease-in-out infinite;
+}
+@keyframes ss-shimmer {
+	0% { background-position: 130% 0; }
+	60%, 100% { background-position: -130% 0; }
+}
+.canvas-node[data-ss-motion="shimmer"][data-ss-svg-shape] > svg.ss-shape { animation: ss-shine 3.4s ease-in-out infinite; }
+@keyframes ss-shine {
+	0%, 100% { filter: brightness(1); }
+	50% { filter: brightness(1.35) saturate(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.canvas-node.canvas-node[data-ss-motion],
+	.canvas-node.canvas-node[data-ss-motion] > :is(.canvas-node-container, svg.ss-shape),
+	.canvas-node.canvas-node[data-ss-motion]::before,
+	.canvas-node.canvas-node[data-ss-motion]::after,
+	.canvas-node.canvas-node[data-ss-motion][data-ss-fill] .canvas-node-container,
+	.canvas-node.canvas-node[data-ss-motion] > svg.ss-shape .ss-shape-orbit { animation: none; }
+}
+
 /* =====================================================================
    Arrows (edges)
    ===================================================================== */

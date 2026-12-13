@@ -32,6 +32,9 @@ export const DEFAULT_PRESETS: Preset[] = [
 	{ name: "Database", node: { shape: "cylinder", align: "center", valign: "middle" } },
 	{ name: "Ghost", node: { fill: "none", borderStyle: "dashed", shadow: "none", textColor: "var(--text-muted)" } },
 	{ name: "Neon", node: { fill: "solid", fillColor: "#0d0f1a", borderColor: "#22e1ff", borderWidth: 2, textColor: "#22e1ff", textShadow: "neon", shadow: "glow", fontFamily: "mono", radius: 12, align: "center", valign: "middle" } },
+	{ name: "Aurora", node: { fill: "aurora", motion: "flow", borderStyle: "none", shadow: "glow", radius: 20, fontWeight: 700, fontSize: 24, textColor: "#ffffff", align: "center", valign: "middle" } },
+	{ name: "Glass", node: { fill: "glass", borderColor: "rgba(255,255,255,0.35)", borderWidth: 1, radius: 20, shadow: "float", align: "center", valign: "middle" } },
+	{ name: "Cyber", node: { fill: "neon", motion: "orbit", fontFamily: "mono", fontWeight: 600, textShadow: "gradient", radius: 14, align: "center", valign: "middle" } },
 	{ name: "Retro card", node: { borderStyle: "solid", borderWidth: 3, borderColor: "var(--text-normal)", shadow: "retro", radius: 0, fontWeight: 600 } },
 	{ name: "Dashed arrow", edge: { pattern: "dashed", width: 2 } },
 	{ name: "Flowing arrow", edge: { pattern: "dashed", flow: "normal", width: 3 } },
@@ -41,7 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	toolbar: { text: true, shape: true, look: true, format: true, edge: true, quick: true },
 	contextMenu: true,
 	customFonts: [],
-	presets: DEFAULT_PRESETS.map((p) => JSON.parse(JSON.stringify(p))),
+	presets: DEFAULT_PRESETS.map((p) => structuredClone(p)),
 	recentColors: [],
 	circleKeepsSquare: true,
 };
@@ -161,7 +164,7 @@ export class StudioSettingTab extends PluginSettingTab {
 		new Setting(containerEl).addButton((b) =>
 			b.setButtonText("Restore built-in presets").onClick(async () => {
 				for (const d of DEFAULT_PRESETS) {
-					if (!s.presets.some((p) => p.name === d.name)) s.presets.push(JSON.parse(JSON.stringify(d)));
+					if (!s.presets.some((p) => p.name === d.name)) s.presets.push(structuredClone(d));
 				}
 				await this.plugin.saveSettings();
 				this.display();
@@ -171,11 +174,11 @@ export class StudioSettingTab extends PluginSettingTab {
 }
 
 export async function listInstalledFonts(): Promise<string[]> {
-	const q = (window as any).queryLocalFonts;
-	if (typeof q !== "function") return [];
+	const w = window as Window & { queryLocalFonts?: () => Promise<{ family: string }[]> };
+	if (typeof w.queryLocalFonts !== "function") return [];
 	try {
-		const fonts: any[] = await q();
-		return Array.from(new Set(fonts.map((f) => f.family as string))).sort((a, b) => a.localeCompare(b));
+		const fonts = await w.queryLocalFonts();
+		return Array.from(new Set(fonts.map((f) => f.family))).sort((a, b) => a.localeCompare(b));
 	} catch {
 		return [];
 	}

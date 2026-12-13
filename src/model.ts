@@ -21,9 +21,9 @@ export interface NodeStyle {
 	lineHeight?: number;
 	letterSpacing?: number;
 	textColor?: string;
-	textShadow?: "soft" | "outline" | "neon";
+	textShadow?: "soft" | "outline" | "neon" | "gradient";
 	shape?: ShapeId;
-	fill?: "none" | "soft" | "solid" | "gradient" | "glass" | "paper";
+	fill?: "none" | "soft" | "solid" | "gradient" | "aurora" | "neon" | "glass" | "paper";
 	fillColor?: string;
 	borderStyle?: "solid" | "dashed" | "dotted" | "double" | "none";
 	borderWidth?: number;
@@ -33,6 +33,7 @@ export interface NodeStyle {
 	opacity?: number;
 	rotate?: number;
 	padding?: number;
+	motion?: "breathe" | "flow" | "float" | "orbit" | "shimmer";
 }
 
 export interface EdgeStyle {
@@ -137,6 +138,7 @@ export const TEXT_SHADOWS: Option<NodeStyle["textShadow"]>[] = [
 	{ value: "soft", label: "Soft shadow" },
 	{ value: "outline", label: "Outline" },
 	{ value: "neon", label: "Neon glow" },
+	{ value: "gradient", label: "Gradient text" },
 ];
 
 export interface ShapeDef {
@@ -187,7 +189,7 @@ export const SHAPES: ShapeDef[] = [
 	{ id: "document", label: "Document", icon: "file", kind: "svg", path: "M0,0 L100,0 L100,86 C80,72 62,100 38,92 C22,87 10,84 0,90 Z", pad: [0.04, 0.05, 0.16] },
 	{ id: "speech", label: "Speech bubble", icon: "message-square", kind: "svg", path: "M6,0 L94,0 Q100,0 100,6 L100,70 Q100,76 94,76 L42,76 L20,100 L24,76 L6,76 Q0,76 0,70 L0,6 Q0,0 6,0 Z", pad: [0.03, 0.04, 0.27] },
 	{ id: "note", label: "Sticky note (folded corner)", icon: "sticky-note", kind: "svg", path: poly([[0, 0], [100, 0], [100, 82], [82, 100], [0, 100]]), extra: "M100,82 L82,82 L82,100", pad: [0.04, 0.04] },
-	{ id: "cross", label: "Cross", icon: "plus", kind: "svg", path: poly([[33, 0], [67, 0], [67, 33], [100, 33], [100, 67], [67, 67], [67, 100], [33, 100], [33, 67], [0, 67], [0, 33], [33, 33]]), pad: [0.33, 0.33] },
+	{ id: "cross", label: "Cross", icon: "plus", kind: "svg", path: poly([[33, 0], [67, 0], [67, 33], [100, 33], [100, 67], [67, 67], [67, 100], [33, 100], [33, 67], [0, 67], [0, 33], [33, 33]]), pad: [0.33, 0.06] },
 	{ id: "cloud", label: "Cloud", icon: "cloud", kind: "svg", path: "M25,90 C8,90 0,78 4,66 C-4,54 6,38 20,40 C20,20 40,10 54,20 C62,6 84,8 88,26 C100,30 102,48 94,56 C102,70 92,88 76,86 C70,96 52,98 44,90 C38,94 30,94 25,90 Z", pad: [0.24, 0.16, 0.16] },
 	{ id: "shield", label: "Shield", icon: "shield", kind: "svg", path: "M50,0 L100,12 L100,45 C100,75 75,92 50,100 C25,92 0,75 0,45 L0,12 Z", pad: [0.14, 0.12, 0.24] },
 ];
@@ -198,6 +200,8 @@ export const FILLS: Option<NodeStyle["fill"]>[] = [
 	{ value: "soft", label: "Soft tint", icon: "square" },
 	{ value: "solid", label: "Solid", icon: "square" },
 	{ value: "gradient", label: "Gradient", icon: "blend" },
+	{ value: "aurora", label: "Aurora (two-tone)", icon: "rainbow" },
+	{ value: "neon", label: "Neon outline", icon: "zap" },
 	{ value: "glass", label: "Frosted glass", icon: "glass-water" },
 	{ value: "paper", label: "Paper (lined)", icon: "notebook" },
 ];
@@ -216,6 +220,15 @@ export const RADII = [0, 4, 8, 12, 16, 24, 32];
 export const PADDINGS = [0, 4, 8, 16, 24, 32, 48];
 export const OPACITIES = [1, 0.85, 0.7, 0.5, 0.3, 0.15];
 export const ROTATIONS = [0, -15, -5, -2, 2, 5, 15, 45, 90];
+
+export const MOTIONS: Option<NodeStyle["motion"]>[] = [
+	{ value: undefined, label: "None", icon: "circle-off" },
+	{ value: "breathe", label: "Breathing glow", icon: "heart-pulse" },
+	{ value: "flow", label: "Flowing colors", icon: "waves" },
+	{ value: "float", label: "Floating", icon: "cloud" },
+	{ value: "orbit", label: "Orbiting light", icon: "orbit" },
+	{ value: "shimmer", label: "Shimmer", icon: "sparkles" },
+];
 
 export const SHADOWS: Option<NodeStyle["shadow"]>[] = [
 	{ value: undefined, label: "Default" },
@@ -273,12 +286,12 @@ export function colorLabel(css: string | undefined): string {
 // ---------- Reading / writing style data ----------
 
 export function cleanStyle<T extends object>(s: T): T {
-	const out: any = {};
-	for (const [k, v] of Object.entries(s)) {
+	const out: Record<string, unknown> = {};
+	for (const [k, v] of Object.entries(s) as [string, unknown][]) {
 		if (v === undefined || v === null || v === "" || v === false) continue;
 		out[k] = v;
 	}
-	return out;
+	return out as T;
 }
 
 export function isEmpty(s: object | undefined): boolean {
@@ -357,49 +370,76 @@ export function applyNodeStyle(nodeEl: HTMLElement, style: NodeStyle | undefined
 	setVar(nodeEl, "--ss-rotate", s.rotate ? `${s.rotate}deg` : undefined);
 	setAttr(nodeEl, "data-ss-padding", s.padding !== undefined);
 	setVar(nodeEl, "--ss-padding", s.padding !== undefined ? `${s.padding}px` : undefined);
+	setAttr(nodeEl, "data-ss-motion", s.motion);
+	const spin = nodeEl.querySelector<SVGAnimationElement>(":scope > svg.ss-shape .ss-spin");
+	if (spin) {
+		const want = s.motion === "flow";
+		if (want && spin.getAttribute("data-on") !== "1") { spin.setAttribute("data-on", "1"); try { spin.beginElement(); } catch { /* not ready */ } }
+		if (!want && spin.getAttribute("data-on") === "1") { spin.removeAttribute("data-on"); try { spin.endElement(); } catch { /* not ready */ } }
+	}
 }
 
 let gradientCounter = 0;
 
 function renderShapeSvg(nodeEl: HTMLElement, shape: ShapeDef | undefined) {
-	let svg = nodeEl.querySelector(":scope > svg.ss-shape") as SVGSVGElement | null;
+	let svg = nodeEl.querySelector<SVGSVGElement>(":scope > svg.ss-shape");
+	const doc = nodeEl.ownerDocument;
 	if (!shape || shape.kind !== "svg" || !shape.path) {
 		svg?.remove();
 		return;
 	}
 	if (svg && svg.getAttribute("data-shape") === shape.id) return;
 	svg?.remove();
-	svg = document.createElementNS(SVG_NS, "svg");
+	svg = doc.createElementNS(SVG_NS, "svg");
 	svg.setAttribute("class", "ss-shape");
 	svg.setAttribute("data-shape", shape.id);
 	svg.setAttribute("viewBox", "0 0 100 100");
 	svg.setAttribute("preserveAspectRatio", "none");
 	svg.setAttribute("aria-hidden", "true");
 	const gid = `ss-grad-${++gradientCounter}`;
-	const defs = document.createElementNS(SVG_NS, "defs");
-	const grad = document.createElementNS(SVG_NS, "linearGradient");
+	const defs = doc.createElementNS(SVG_NS, "defs");
+	const grad = doc.createElementNS(SVG_NS, "linearGradient");
 	grad.setAttribute("id", gid);
 	grad.setAttribute("x1", "0");
 	grad.setAttribute("y1", "0");
 	grad.setAttribute("x2", "1");
 	grad.setAttribute("y2", "1");
-	const s1 = document.createElementNS(SVG_NS, "stop");
+	const s1 = doc.createElementNS(SVG_NS, "stop");
 	s1.setAttribute("offset", "0");
 	s1.setAttribute("class", "ss-stop-1");
-	const s2 = document.createElementNS(SVG_NS, "stop");
+	const s2 = doc.createElementNS(SVG_NS, "stop");
 	s2.setAttribute("offset", "1");
 	s2.setAttribute("class", "ss-stop-2");
-	grad.append(s1, s2);
+	const sm = doc.createElementNS(SVG_NS, "stop");
+	sm.setAttribute("offset", "0.5");
+	sm.setAttribute("class", "ss-stop-m");
+	grad.append(s1, sm, s2);
+	const spin = doc.createElementNS(SVG_NS, "animateTransform");
+	spin.setAttribute("attributeName", "gradientTransform");
+	spin.setAttribute("type", "rotate");
+	spin.setAttribute("from", "0 0.5 0.5");
+	spin.setAttribute("to", "360 0.5 0.5");
+	spin.setAttribute("dur", "8s");
+	spin.setAttribute("repeatCount", "indefinite");
+	spin.setAttribute("class", "ss-spin");
+	spin.setAttribute("begin", "indefinite");
+	grad.append(spin);
 	defs.append(grad);
 	svg.append(defs);
-	const path = document.createElementNS(SVG_NS, "path");
+	const path = doc.createElementNS(SVG_NS, "path");
 	path.setAttribute("class", "ss-shape-body");
 	path.setAttribute("d", shape.path);
 	path.setAttribute("vector-effect", "non-scaling-stroke");
 	path.style.setProperty("--ss-gradient", `url(#${gid})`);
 	svg.append(path);
+	const orbit = doc.createElementNS(SVG_NS, "path");
+	orbit.setAttribute("class", "ss-shape-orbit");
+	orbit.setAttribute("d", shape.path);
+	orbit.setAttribute("pathLength", "100");
+	orbit.setAttribute("vector-effect", "non-scaling-stroke");
+	svg.append(orbit);
 	if (shape.extra) {
-		const extra = document.createElementNS(SVG_NS, "path");
+		const extra = doc.createElementNS(SVG_NS, "path");
 		extra.setAttribute("class", "ss-shape-extra");
 		extra.setAttribute("d", shape.extra);
 		extra.setAttribute("vector-effect", "non-scaling-stroke");
@@ -408,11 +448,18 @@ function renderShapeSvg(nodeEl: HTMLElement, shape: ShapeDef | undefined) {
 	nodeEl.prepend(svg);
 }
 
+/** The DOM parts of a canvas arrow that we style. */
+export interface EdgeElements {
+	lineGroupEl?: SVGElement;
+	lineEndGroupEl?: SVGElement;
+	labelElement?: { wrapperEl?: HTMLElement; containerEl?: HTMLElement };
+}
+
 const EDGE_VARS = ["--ss-edge-width", "--ss-arrow-size", "--ss-label-size"];
 
-export function applyEdgeStyle(edge: any, style: EdgeStyle | undefined) {
+export function applyEdgeStyle(edge: EdgeElements, style: EdgeStyle | undefined) {
 	const s = style ?? {};
-	const els: (HTMLElement | SVGElement)[] = [edge.lineGroupEl, edge.lineEndGroupEl].filter(Boolean);
+	const els = [edge.lineGroupEl, edge.lineEndGroupEl].filter((x): x is SVGElement => !!x);
 	for (const el of els) {
 		for (const v of EDGE_VARS) el.style.removeProperty(v);
 		setAttr(el, "data-ss-edge", !isEmpty(s));

@@ -1,7 +1,7 @@
-import { Menu, Notice, Plugin, WorkspaceLeaf, debounce, setIcon, setTooltip } from "obsidian";
+import { EventRef, Menu, Notice, Plugin, WorkspaceLeaf, debounce, setIcon, setTooltip } from "obsidian";
 import { around } from "monkey-around";
 import {
-	Canvas, CanvasEdge, CanvasNode, activeCanvas, allCanvases, canvasOfLeaf, getEdgeStyle, getNodeStyle, selectionOf,
+	Canvas, CanvasEdge, CanvasMenu, CanvasNode, activeCanvas, allCanvases, canvasOfLeaf, getEdgeStyle, getNodeStyle, selectionOf,
 	writeEdgeStyle, writeNodeStyle,
 } from "./canvas";
 import { DATA_KEY, EdgeStyle, FONT_SIZES, NodeStyle, SHAPES, ShapeId, applyEdgeStyle, applyNodeStyle, cleanStyle } from "./model";
@@ -9,6 +9,9 @@ import { MenuBuilder, addSubmenu } from "./menus";
 import { DEFAULT_SETTINGS, Preset, Settings, StudioSettingTab } from "./settings";
 import { ListSuggestModal, TextPromptModal } from "./modals";
 import { INSPECTOR_VIEW, InspectorView } from "./inspector";
+
+/** An internal Obsidian method we wrap (its real signature is not published). */
+type AnyFn = (...args: unknown[]) => unknown;
 
 export default class CanvasStyleStudio extends Plugin {
 	settings: Settings = DEFAULT_SETTINGS;
@@ -39,21 +42,21 @@ export default class CanvasStyleStudio extends Plugin {
 
 		this.registerContextMenus();
 		this.registerCommands();
-		this.addRibbonIcon("paintbrush", "Open canvas style inspector", () => this.openInspector());
+		this.addRibbonIcon("paintbrush", "Open canvas style inspector", () => void this.openInspector());
 	}
 
 	onunload() {
 		// Remove our marks from every open canvas so nothing is left behind.
 		for (const c of allCanvases(this.app)) {
-			for (const n of c.nodes?.values?.() ?? []) applyNodeStyle(n.nodeEl, undefined);
-			for (const e of c.edges?.values?.() ?? []) applyEdgeStyle(e, undefined);
+			for (const n of c.nodes?.values() ?? []) applyNodeStyle(n.nodeEl, undefined);
+			for (const e of c.edges?.values() ?? []) applyEdgeStyle(e, undefined);
 		}
 	}
 
 	async loadSettings() {
-		const data = (await this.loadData()) ?? {};
-		this.settings = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), data);
-		this.settings.toolbar = Object.assign({}, DEFAULT_SETTINGS.toolbar, data.toolbar ?? {});
+		const data = ((await this.loadData()) as Partial<Settings> | null) ?? {};
+		this.settings = { ...structuredClone(DEFAULT_SETTINGS), ...data };
+		this.settings.toolbar = { ...DEFAULT_SETTINGS.toolbar, ...(data.toolbar ?? {}) };
 	}
 
 	async saveSettings() {
@@ -75,114 +78,84 @@ export default class CanvasStyleStudio extends Plugin {
 	}
 
 	private patchCanvas(canvas: Canvas) {
-		const plugin = this;
-		const canvasProto = Object.getPrototypeOf(canvas);
-		const menuProto = Object.getPrototypeOf(canvas.menu);
+		const canvasProto = Object.getPrototypeOf(canvas) as Canvas;
+		const menuProto = Object.getPrototypeOf(canvas.menu) as CanvasMenu;
 
 		this.register(
 			around(menuProto, {
-				render(next: any) {
-					return function (this: any, ...args: any[]) {
-						const r = next.apply(this, args);
-						try {
-							plugin.decorateToolbar(this);
-						} catch (e) {
-							console.error("Canvas Style Studio: toolbar", e);
-						}
-						return r;
-					};
-				},
+				render: (next) => this.after<CanvasMenu>(next, (self) => this.decorateToolbar(self)),
 			}),
 		);
 
-		const after = (fn: (self: any, args: any[]) => void) => (next: any) =>
-			function (this: any, ...args: any[]) {
-				const r = next.apply(this, args);
-				try {
-					fn(this, args);
-				} catch (e) {
-					console.error("Canvas Style Studio", e);
-				}
-				return r;
-			};
-
-		this.register(
-			around(canvasProto, {
-				addNode: after((self, args) => plugin.applyNode(args[0])),
-				addEdge: after((self, args) => plugin.applyEdge(args[0])),
-				importData: after((self) => plugin.applyAll(self)),
-				setData: after((self) => plugin.applyAll(self)),
-				updateSelection: after((self) => {
-					plugin.lastCanvas = self;
-					plugin.notifySelection();
+		const patches = {
+			addNode: (next: AnyFn) => this.after<Canvas>(next, (_self, args) => this.applyNode(args[0] as CanvasNode)),
+			addEdge: (next: AnyFn) => this.after<Canvas>(next, (_self, args) => this.applyEdge(args[0] as CanvasEdge)),
+			importData: (next: AnyFn) => this.after<Canvas>(next, (self) => this.applyAll(self)),
+			setData: (next: AnyFn) => this.after<Canvas>(next, (self) => this.applyAll(self)),
+			updateSelection: (next: AnyFn) =>
+				this.after<Canvas>(next, (self) => {
+					this.lastCanvas = self;
+					this.notifySelection();
 				}),
-			}),
-		);
+		};
+		this.register(around(canvasProto as unknown as Record<string, AnyFn>, patches));
 
 		this.applyAll(canvas);
 	}
 
-	private patchItemProto(item: any, kind: "node" | "edge") {
+	/** Wraps an internal method: runs it, then runs our code (errors in our code never break Obsidian). */
+	private after<T>(next: AnyFn, fn: (self: T, args: unknown[]) => void): AnyFn {
+		return function (this: T, ...args: unknown[]): unknown {
+			const r: unknown = next.apply(this, args);
+			try {
+				fn(this, args);
+			} catch (e) {
+				console.error("Canvas Style Studio", e);
+			}
+			return r;
+		};
+	}
+
+	private patchItemProto(item: CanvasNode | CanvasEdge, kind: "node" | "edge") {
+		const reapply = (self: CanvasNode | CanvasEdge) => {
+			if (kind === "node") this.applyNode(self as CanvasNode, false);
+			else this.applyEdge(self as CanvasEdge, false);
+		};
 		// Find the prototype that owns setData (each card type has its own class).
-		let proto = Object.getPrototypeOf(item);
-		while (proto && !Object.prototype.hasOwnProperty.call(proto, "setData")) proto = Object.getPrototypeOf(proto);
+		let proto = Object.getPrototypeOf(item) as Record<string, unknown> | null;
+		while (proto && !Object.prototype.hasOwnProperty.call(proto, "setData")) proto = Object.getPrototypeOf(proto) as Record<string, unknown> | null;
 		if (!proto || this.patchedProtos.has(proto)) return;
 		this.patchedProtos.add(proto);
-		const plugin = this;
-		const methods: Record<string, any> = {};
+		const methods: Record<string, (next: AnyFn) => AnyFn> = {};
 		for (const name of ["setData", "render", "initialize"]) {
 			if (typeof proto[name] !== "function") continue;
-			methods[name] = (next: any) =>
-				function (this: any, ...args: any[]) {
-					const r = next.apply(this, args);
-					try {
-						if (kind === "node") plugin.applyNode(this, false);
-						else plugin.applyEdge(this, false);
-					} catch (e) {
-						console.error("Canvas Style Studio", e);
-					}
-					return r;
-				};
+			methods[name] = (next) => this.after(next, reapply);
 		}
 		// render may live on the class itself, not on the setData owner
-		const own = Object.getPrototypeOf(item);
+		const own = Object.getPrototypeOf(item) as Record<string, unknown>;
 		if (own !== proto && typeof own.render === "function" && Object.prototype.hasOwnProperty.call(own, "render") && !this.patchedProtos.has(own)) {
 			this.patchedProtos.add(own);
-			this.register(
-				around(own, {
-					render: (next: any) =>
-						function (this: any, ...args: any[]) {
-							const r = next.apply(this, args);
-							try {
-								if (kind === "node") plugin.applyNode(this, false);
-								else plugin.applyEdge(this, false);
-							} catch (e) {
-								console.error("Canvas Style Studio", e);
-							}
-							return r;
-						},
-				}),
-			);
+			this.register(around(own as Record<string, AnyFn>, { render: (next) => this.after(next, reapply) }));
 		}
-		this.register(around(proto, methods));
+		this.register(around(proto as Record<string, AnyFn>, methods));
 	}
 
 	applyNode(node: CanvasNode, patch = true) {
 		if (!node?.nodeEl) return;
 		if (patch) this.patchItemProto(node, "node");
-		applyNodeStyle(node.nodeEl, node.unknownData?.[DATA_KEY] ?? getNodeStyle(node));
+		applyNodeStyle(node.nodeEl, (node.unknownData?.[DATA_KEY] as NodeStyle | undefined) ?? getNodeStyle(node));
 	}
 
 	applyEdge(edge: CanvasEdge, patch = true) {
 		if (!edge?.lineGroupEl) return;
 		if (patch) this.patchItemProto(edge, "edge");
-		applyEdgeStyle(edge, edge.unknownData?.[DATA_KEY] ?? getEdgeStyle(edge));
+		applyEdgeStyle(edge, (edge.unknownData?.[DATA_KEY] as EdgeStyle | undefined) ?? getEdgeStyle(edge));
 	}
 
 	applyAll(canvas: Canvas) {
 		if (!canvas) return;
-		for (const n of canvas.nodes?.values?.() ?? []) this.applyNode(n);
-		for (const e of canvas.edges?.values?.() ?? []) this.applyEdge(e);
+		for (const n of canvas.nodes?.values() ?? []) this.applyNode(n);
+		for (const e of canvas.edges?.values() ?? []) this.applyEdge(e);
 	}
 
 	// ------------------------------------------------------------------
@@ -220,7 +193,7 @@ export default class CanvasStyleStudio extends Plugin {
 		this.save(nodes[0].canvas);
 	}
 
-	updateEdges(edges: CanvasEdge[], fn: (s: EdgeStyle) => EdgeStyle, extra?: Record<string, any>) {
+	updateEdges(edges: CanvasEdge[], fn: (s: EdgeStyle) => EdgeStyle, extra?: Record<string, string>) {
 		if (!edges.length) return;
 		for (const e of edges) {
 			writeEdgeStyle(e, fn(getEdgeStyle(e)), extra);
@@ -275,12 +248,12 @@ export default class CanvasStyleStudio extends Plugin {
 	}
 
 	toggleBold(nodes: CanvasNode[]) {
-		const bold = (getNodeStyle(nodes[0] ?? {}).fontWeight ?? 400) >= 600;
+		const bold = (getNodeStyle(nodes[0]).fontWeight ?? 400) >= 600;
 		this.updateNodes(nodes, (s) => ({ ...s, fontWeight: bold ? undefined : 700 }));
 	}
 
 	toggleFlag(nodes: CanvasNode[], key: "italic" | "underline" | "strike") {
-		const on = !!getNodeStyle(nodes[0] ?? {})[key];
+		const on = !!getNodeStyle(nodes[0])[key];
 		this.updateNodes(nodes, (s) => ({ ...s, [key]: !on }));
 	}
 
@@ -350,8 +323,8 @@ export default class CanvasStyleStudio extends Plugin {
 	// UI: card toolbar (the small bar above selected cards)
 	// ------------------------------------------------------------------
 
-	private decorateToolbar(menu: any) {
-		const el: HTMLElement | undefined = menu.menuEl;
+	private decorateToolbar(menu: CanvasMenu) {
+		const el = menu.menuEl;
 		if (!el) return;
 		el.querySelectorAll(".ss-toolbar-item").forEach((x) => x.remove());
 		const { nodes, edges } = selectionOf(menu.canvas);
@@ -397,7 +370,9 @@ export default class CanvasStyleStudio extends Plugin {
 	// ------------------------------------------------------------------
 
 	private registerContextMenus() {
-		const ws: any = this.app.workspace;
+		const ws = this.app.workspace as unknown as {
+			on(name: string, cb: (menu: Menu, target: CanvasNode & CanvasEdge & Canvas) => void): EventRef;
+		};
 		const addStyle = (menu: Menu, nodes: CanvasNode[], edges: CanvasEdge[]) => {
 			if (!this.settings.contextMenu || (!nodes.length && !edges.length)) return;
 			menu.addSeparator();
@@ -461,18 +436,18 @@ export default class CanvasStyleStudio extends Plugin {
 		cmd("set-shape", "Set shape...", (n) =>
 			new ListSuggestModal(this.app, SHAPES, (s) => s.label, (s) => this.setShape(n, s.id), "Choose a shape...").open(),
 		);
-		this.addCommand({ id: "open-inspector", name: "Open style inspector", callback: () => this.openInspector() });
+		this.addCommand({ id: "open-inspector", name: "Open style inspector", callback: () => void this.openInspector() });
 	}
 
 	async openInspector() {
 		const existing = this.app.workspace.getLeavesOfType(INSPECTOR_VIEW)[0];
 		if (existing) {
-			this.app.workspace.revealLeaf(existing);
+			await this.app.workspace.revealLeaf(existing);
 			return;
 		}
 		const leaf: WorkspaceLeaf | null = this.app.workspace.getRightLeaf(false);
 		if (!leaf) return;
 		await leaf.setViewState({ type: INSPECTOR_VIEW, active: true });
-		this.app.workspace.revealLeaf(leaf);
+		await this.app.workspace.revealLeaf(leaf);
 	}
 }
