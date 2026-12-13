@@ -61,7 +61,7 @@ export class InspectorView extends ItemView {
 
 	private dropdown<T>(el: HTMLElement, name: string, options: Option<T>[], current: T | undefined, onChange: (v: T | undefined) => void) {
 		new Setting(el).setName(name).addDropdown((d) => {
-			options.forEach((o, i) => d.addOption(String(i), o.label));
+			for (const [i, o] of options.entries()) d.addOption(String(i), o.label);
 			const idx = options.findIndex((o) => o.value === current);
 			if (idx < 0 && current !== undefined) {
 				d.addOption("custom", String(current));
