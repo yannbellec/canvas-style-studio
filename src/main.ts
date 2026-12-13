@@ -4,9 +4,9 @@ import {
 	Canvas, CanvasEdge, CanvasMenu, CanvasNode, activeCanvas, allCanvases, canvasOfLeaf, getEdgeStyle, getNodeStyle, selectionOf,
 	writeEdgeStyle, writeNodeStyle,
 } from "./canvas";
-import { DATA_KEY, EdgeStyle, FONT_SIZES, NodeStyle, SHAPES, ShapeId, applyEdgeStyle, applyNodeStyle, cleanStyle } from "./model";
+import { DATA_KEY, EdgeStyle, FONT_SIZES, NodeStyle, MENU_SHAPES, ShapeId, applyEdgeStyle, applyNodeStyle, cleanStyle } from "./model";
 import { MenuBuilder, addSubmenu } from "./menus";
-import { DEFAULT_SETTINGS, Preset, Settings, StudioSettingTab } from "./settings";
+import { DEFAULT_SETTINGS, Preset, migratePresets, Settings, StudioSettingTab } from "./settings";
 import { ListSuggestModal, TextPromptModal } from "./modals";
 import { INSPECTOR_VIEW, InspectorView } from "./inspector";
 import { CanvasActions } from "./actions";
@@ -65,6 +65,11 @@ export default class CanvasStyleStudio extends Plugin {
 		const data = ((await this.loadData()) as Partial<Settings> | null) ?? {};
 		this.settings = { ...structuredClone(DEFAULT_SETTINGS), ...data };
 		this.settings.toolbar = { ...DEFAULT_SETTINGS.toolbar, ...(data.toolbar ?? {}) };
+		if ((data.presetsVersion ?? 1) < 2) {
+			this.settings.presets = migratePresets(data.presets ?? []);
+			this.settings.presetsVersion = 2;
+			await this.saveSettings();
+		}
 	}
 
 	async saveSettings() {
@@ -443,7 +448,7 @@ export default class CanvasStyleStudio extends Plugin {
 			false,
 		);
 		cmd("set-shape", "Set shape...", (n) =>
-			new ListSuggestModal(this.app, SHAPES, (s) => s.label, (s) => this.setShape(n, s.id), "Choose a shape...").open(),
+			new ListSuggestModal(this.app, MENU_SHAPES(), (s) => s.label, (s) => this.setShape(n, s.id), "Choose a shape...").open(),
 		);
 		this.addCommand({ id: "open-inspector", name: "Open style inspector", callback: () => void this.openInspector() });
 

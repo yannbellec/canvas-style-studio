@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="Canvas Style Studio: fonts, text sizes, colors, 24 shapes, fills, borders, shadows and animated arrows for Obsidian Canvas" width="100%">
+<img src="docs/banner.png" alt="Canvas Style Studio: fonts, text sizes, colors, modern shapes, surfaces, badges, progress bars and animated arrows for Obsidian Canvas" width="100%">
 
 <br>
 
@@ -14,7 +14,7 @@
 
 **Obsidian Canvas gives you 6 colors. Canvas Style Studio gives you everything else.**
 
-Text size · fonts · bold · italic · text color · alignment · **24 shapes** · fills · gradients · borders · shadows · rotation · **animated arrows** · presets · format painter · style inspector
+Text size · fonts · bold · italic · text color · alignment · **crisp modern shapes** · **badges** · **progress bars** · fills · gradients · borders · shadows · rotation · **animated arrows** · presets · format painter · style inspector
 
 [![Download](https://img.shields.io/badge/⬇_Download-latest_release-7c3aed?style=for-the-badge)](https://github.com/yannbellec/canvas-style-studio/releases/latest)
 [![Install with BRAT](https://img.shields.io/badge/🧪_Install-with_BRAT-0891b2?style=for-the-badge)](#-installation)
@@ -48,14 +48,15 @@ Canvas is one of the best parts of Obsidian, but every card looks the same: same
 | Font per card | ❌ | ✅ 10 built-in + any installed font |
 | Bold, italic, underline, strike, case | ❌ | ✅ |
 | Horizontal + vertical alignment | ❌ | ✅ |
-| Shapes | rectangle | ✅ **24 shapes** |
-| Fill styles | tint | ✅ transparent, soft, solid, gradient, aurora, neon, frosted glass, lined paper |
+| Shapes | rectangle | ✅ **13 crisp modern shapes** (squircle, blob, decision, database...) |
+| Surfaces | tint | ✅ elevated, tinted, outline, solid, frosted glass, gradient, aurora, mesh gradient, neon |
+| Accents, badges, progress | ❌ | ✅ color bar, side stripe, spotlight, gradient border, status badges, progress bars |
 | Animations | ❌ | ✅ breathing glow, flowing colors, floating, orbiting light, shimmer |
-| Borders | 1 style | ✅ solid, dashed, dotted, double, none, any thickness and color |
-| Shadows, opacity, rotation | ❌ | ✅ 7 shadows, any opacity, any angle |
+| Borders | 1 style | ✅ solid, dashed, dotted, none, any thickness and color |
+| Shadows, opacity, rotation | ❌ | ✅ subtle, layered, floating, glow; any opacity, any angle |
 | Arrow thickness and dashes | ❌ | ✅ + flow animation, glow, head size, label size |
 | Copy / paste style | ❌ | ✅ format painter |
-| Reusable styles | ❌ | ✅ presets (17 built-in + your own) |
+| Reusable styles | ❌ | ✅ presets (22 built-in + your own) |
 | Inspector panel | ❌ | ✅ every option in one sidebar |
 
 ---
@@ -76,11 +77,14 @@ mindmap
       Color
       Shadow · Outline · Neon
     Shapes
-      24 shapes
+      13 modern shapes
       Text stays inside
     Card look
-      Fill
-      Fill color
+      Surface
+      Color
+      Accent
+      Badge
+      Progress bar
       Border style
       Thickness
       Border color
@@ -108,10 +112,10 @@ mindmap
 ```mermaid
 pie showData
     title Styling options added to Canvas
-    "Shapes" : 24
-    "Built-in presets" : 14
+    "Shapes" : 13
+    "Built-in presets" : 22
     "Text options" : 13
-    "Card look options" : 10
+    "Card look options" : 13
     "Arrow options" : 7
 ```
 
@@ -135,16 +139,21 @@ pie showData
 <td width="50%" valign="top">
 
 ### 🔷 Shapes
-Rectangle · Rounded · Pill · Ellipse · Circle · Diamond · Hexagon · Octagon · Pentagon · Triangle · Triangle down · Parallelogram · Trapezoid · Star · Arrow right · Arrow left · Chevron · Cylinder · Document · Speech bubble · Sticky note · Cross · Cloud · Shield
+Card · Soft rounded · Pill · Circle · **Squircle** · **Blob** · **Decision** · Hexagon · Input / output · Process · Document · Database · Speech bubble
+
+Shapes are drawn at the real size of the card, so corners stay round and lines stay crisp when you resize. Cards made with the old 1.x shapes still look the same.
 
 Shapes are real outlines. They follow the card color, the selection highlight, borders, fills, gradients and shadows, and the text stays inside the shape.
 
 ### 🎨 Card look
-- **Fill**: transparent, soft tint, solid, gradient, aurora (two-tone), neon outline, frosted glass, lined paper
+- **Surface**: elevated, tinted, outline, solid, frosted glass, soft gradient, aurora, mesh gradient, neon, transparent
+- **Accent**: color bar on top, color stripe on the left, spotlight glow, gradient border
+- **Badge**: To do, Doing, Done, Important, Idea, Question, New, or your own text and color
+- **Progress bar**: 0 to 100 %, turns green at 100 %
 - **Animation**: breathing glow, flowing colors, floating, orbiting light, shimmer (turned off for people who ask their system for reduced motion)
 - **Fill color**, **border style**, **border thickness**, **border color**
 - **Corner radius** (any px)
-- **Shadow**: flat, soft, medium, strong, floating, glow, retro
+- **Shadow**: flat, subtle, layered (realistic), floating, color glow
 - **Opacity**, **rotation**, **inner margin**
 
 </td>
@@ -165,7 +174,7 @@ Shapes are real outlines. They follow the card color, the selection highlight, b
 
 ### 🛠️ Workflow
 - **Format painter**: copy a style, paste it anywhere
-- **Presets**: 17 built-in (now with Aurora, Glass and Cyber), save your own in one click, rename / reorder / delete in settings
+- **Presets**: 22 built-in (clean card, glass, aurora, mesh, callouts, task cards with badges and progress...), save your own in one click, rename / reorder / delete in settings
 - **Style inspector**: a sidebar with dropdowns, sliders and color pickers, like a design tool
 - **Right-click → Style** on cards, selections and arrows
 - **35 commands**, all bindable to hotkeys: create category boxes and styled cards, align, space evenly, same size, grid, connect with arrows, select similar
@@ -178,14 +187,14 @@ Shapes are real outlines. They follow the card color, the selection highlight, b
 
 ## 🖼️ Gallery
 
-### 24 shapes
-<img src="docs/shapes.png" alt="All 24 shapes" width="100%">
+### Modern shapes
+<img src="docs/shapes.png" alt="Modern shapes" width="100%">
 
 ### Text styles
 <img src="docs/text-styles.png" alt="Text styles: sizes, fonts, weights, case, colors, effects" width="100%">
 
 ### Card looks
-<img src="docs/card-looks.png" alt="Fills, borders and shadows" width="100%">
+<img src="docs/card-looks.png" alt="Elevated, mesh, spotlight, gradient border, badges and progress bars" width="100%">
 
 <table>
 <tr>
@@ -221,7 +230,7 @@ Select one or more cards. The usual Canvas toolbar appears above them, now with 
 | <kbd>A↓</kbd> <kbd>A↑</kbd> | Smaller / Bigger text | Steps through text sizes |
 | <kbd>**B**</kbd> | Bold | Toggles bold |
 | <kbd>T</kbd> | Text style | Size, font, weight, italic, underline, case, alignment, spacing, color, effects |
-| <kbd>◇</kbd> | Card shape | 24 shapes |
+| <kbd>◇</kbd> | Card shape | 13 modern shapes |
 | <kbd>🖌</kbd> | Card look | Fill, border, corners, shadow, animation, opacity, rotation, margin |
 | <kbd>〰</kbd> | Arrow style | Shown when an arrow is selected |
 | <kbd>🧽</kbd> | Format | Copy / paste / reset style, presets, save preset |
@@ -400,7 +409,7 @@ Like every canvas plugin, Canvas Style Studio hooks into Canvas's internal objec
 ## 🗺️ Roadmap
 
 - [x] Text size, font, weight, style, case, alignment, spacing, color, effects
-- [x] 24 shapes with borders, fills, gradients and shadows
+- [x] Modern shapes, surfaces, accents, badges and progress bars (2.0)
 - [x] Arrow thickness, patterns, flow animation, glow, heads
 - [x] Format painter, presets, style inspector
 - [ ] Import / export preset packs

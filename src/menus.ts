@@ -7,6 +7,7 @@ import {
 	ALIGNS, BORDER_STYLES, BORDER_WIDTHS, BUILTIN_FONTS, CASES, COLORS, EDGE_FLOWS, EDGE_PATTERNS, EDGE_WIDTHS,
 	EdgeStyle, FILLS, FONT_SIZES, LETTER_SPACINGS, LINE_HEIGHTS, NodeStyle, OPACITIES, Option, PADDINGS, RADII,
 	ROTATIONS, SHADOWS, MOTIONS, SHAPES, TEXT_SHADOWS, VALIGNS, WEIGHTS, fontCss,
+	ACCENTS, BADGES, PROGRESS_STEPS, visible,
 } from "./model";
 import { NumberPromptModal, TextPromptModal, pickColor } from "./modals";
 
@@ -56,7 +57,7 @@ export class MenuBuilder {
 
 	private optionList<K extends NodeKey>(m: Menu, nodes: CanvasNode[], key: K, options: Option<NodeStyle[K]>[]) {
 		const cur = this.first(nodes)[key];
-		for (const o of options) {
+		for (const o of visible(options, cur)) {
 			m.addItem((i) => {
 				i.setTitle(o.label).onClick(() => this.setNode(nodes, key, o.value));
 				if (o.icon) i.setIcon(o.icon);
@@ -219,7 +220,7 @@ export class MenuBuilder {
 
 	shapeMenu(m: Menu, nodes: CanvasNode[]) {
 		const cur = this.first(nodes).shape ?? "rectangle";
-		for (const sh of SHAPES) {
+		for (const sh of SHAPES.filter((x) => !x.legacy || x.id === cur)) {
 			m.addItem((i) => {
 				i.setTitle(sh.label).setIcon(sh.icon).onClick(() => this.plugin.setShape(nodes, sh.id));
 				check(i, cur === sh.id);
@@ -229,24 +230,47 @@ export class MenuBuilder {
 
 	lookMenu(m: Menu, nodes: CanvasNode[]) {
 		const st = this.first(nodes);
-		sub(m, "Fill", "paint-bucket", (s) => this.optionList(s, nodes, "fill", FILLS));
-		sub(m, "Fill color", "palette", (s) =>
+		sub(m, "Surface", "paint-bucket", (s) => this.optionList(s, nodes, "fill", FILLS));
+		sub(m, "Color", "palette", (s) =>
 			this.colorList(s, st.fillColor, (c) =>
 				this.plugin.updateNodes(nodes, (x) => ({ ...x, fillColor: c, fill: c && !x.fill ? "soft" : x.fill })),
 			),
 		);
+		sub(m, "Accent", "panel-top", (s) => this.optionList(s, nodes, "accent", ACCENTS));
+		sub(m, "Badge", "tag", (s) => this.badgeMenu(s, nodes));
+		sub(m, "Progress bar", "gauge", (s) => {
+			s.addItem((i) => {
+				i.setTitle("None").setIcon("circle-off").onClick(() => this.setNode(nodes, "progress", undefined));
+				check(i, st.progress === undefined);
+			});
+			for (const v of PROGRESS_STEPS) {
+				s.addItem((i) => {
+					i.setTitle(`${v} %`).onClick(() => this.setNode(nodes, "progress", v));
+					check(i, st.progress === v);
+				});
+			}
+			s.addSeparator();
+			s.addItem((i) =>
+				i.setTitle("Custom...").setIcon("pencil").onClick(() =>
+					new NumberPromptModal(this.plugin.app, "Progress (0 to 100 %)", st.progress, (n) => this.setNode(nodes, "progress", Math.max(0, Math.min(100, n))), "%").open(),
+				),
+			);
+		});
 		m.addSeparator();
-		sub(m, "Border style", "square-dashed", (s) => this.optionList(s, nodes, "borderStyle", BORDER_STYLES));
-		sub(m, "Border thickness", "minus", (s) =>
-			this.numberList(s, nodes, "borderWidth", BORDER_WIDTHS, (n) => `${n} px`, "Border thickness", "px"),
-		);
-		sub(m, "Border color", "square", (s) => this.colorList(s, st.borderColor, (c) => this.setNode(nodes, "borderColor", c)));
+		sub(m, "Border", "square-dashed", (s) => {
+			this.optionList(s, nodes, "borderStyle", BORDER_STYLES);
+			s.addSeparator();
+			sub(s, "Thickness", "minus", (t) =>
+				this.numberList(t, nodes, "borderWidth", BORDER_WIDTHS, (n) => `${n} px`, "Border thickness", "px"),
+			);
+			sub(s, "Color", "square", (t) => this.colorList(t, st.borderColor, (c) => this.setNode(nodes, "borderColor", c)));
+		});
 		sub(m, "Corners", "square-round-corner", (s) =>
 			this.numberList(s, nodes, "radius", RADII, (n) => (n === 0 ? "Square (0 px)" : `${n} px`), "Corner radius", "px"),
 		);
-		m.addSeparator();
 		sub(m, "Shadow", "layers", (s) => this.optionList(s, nodes, "shadow", SHADOWS));
 		sub(m, "Animation", "sparkles", (s) => this.optionList(s, nodes, "motion", MOTIONS));
+		m.addSeparator();
 		sub(m, "Opacity", "eye", (s) =>
 			this.numberList(s, nodes, "opacity", OPACITIES, (n) => `${Math.round(n * 100)} %`, "Opacity (0 to 100 %)", "%", false),
 		);
@@ -256,6 +280,29 @@ export class MenuBuilder {
 		sub(m, "Inner margin", "scan", (s) =>
 			this.numberList(s, nodes, "padding", PADDINGS, (n) => `${n} px`, "Inner margin", "px"),
 		);
+	}
+
+	badgeMenu(m: Menu, nodes: CanvasNode[]) {
+		const st = this.first(nodes);
+		m.addItem((i) => {
+			i.setTitle("No badge").setIcon("circle-off").onClick(() => this.plugin.updateNodes(nodes, (x) => ({ ...x, badge: undefined, badgeColor: undefined })));
+			check(i, !st.badge);
+		});
+		m.addSeparator();
+		for (const b of BADGES) {
+			m.addItem((i) => {
+				i.setTitle(b.label).onClick(() => this.plugin.updateNodes(nodes, (x) => ({ ...x, badge: b.label, badgeColor: b.color })));
+				swatch(i, b.color);
+				check(i, st.badge === b.label);
+			});
+		}
+		m.addSeparator();
+		m.addItem((i) =>
+			i.setTitle("Custom text...").setIcon("pencil").onClick(() =>
+				new TextPromptModal(this.plugin.app, "Badge text", st.badge ?? "", (v) => this.setNode(nodes, "badge", v.slice(0, 24)), "v2, Urgent, Week 3...").open(),
+			),
+		);
+		sub(m, "Badge color", "palette", (s) => this.colorList(s, st.badgeColor, (c) => this.setNode(nodes, "badgeColor", c)));
 	}
 
 	formatMenu(m: Menu, nodes: CanvasNode[], edges: CanvasEdge[]) {

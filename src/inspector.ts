@@ -7,6 +7,7 @@ import { CanvasEdge, CanvasNode, getEdgeStyle, getNodeStyle, selectionOf } from 
 import {
 	ALIGNS, BORDER_STYLES, BUILTIN_FONTS, CASES, COLORS, EDGE_FLOWS, EDGE_PATTERNS, EdgeStyle, FILLS, LETTER_SPACINGS,
 	LINE_HEIGHTS, NodeStyle, Option, SHADOWS, MOTIONS, SHAPES, TEXT_SHADOWS, VALIGNS, WEIGHTS,
+	ACCENTS, BADGES,
 } from "./model";
 
 export const INSPECTOR_VIEW = "canvas-style-studio-inspector";
@@ -61,7 +62,7 @@ export class InspectorView extends ItemView {
 
 	private dropdown<T>(el: HTMLElement, name: string, options: Option<T>[], current: T | undefined, onChange: (v: T | undefined) => void) {
 		new Setting(el).setName(name).addDropdown((d) => {
-			for (const [i, o] of options.entries()) d.addOption(String(i), o.label);
+			for (const [i, o] of options.entries()) if (!o.legacy || o.value === current) d.addOption(String(i), o.label);
 			const idx = options.findIndex((o) => o.value === current);
 			if (idx < 0 && current !== undefined) {
 				d.addOption("custom", String(current));
@@ -162,20 +163,34 @@ export class InspectorView extends ItemView {
 		new Setting(el).setName("Shape").setHeading();
 		const grid = el.createDiv({ cls: "ss-shape-grid" });
 		const cur = st.shape ?? "rectangle";
-		for (const sh of SHAPES) {
+		for (const sh of SHAPES.filter((x) => !x.legacy || x.id === cur)) {
 			const b = grid.createDiv({ cls: "clickable-icon ss-shape-btn" + (cur === sh.id ? " is-active" : "") });
 			setIcon(b, sh.icon);
 			setTooltip(b, sh.label);
 			b.addEventListener("click", () => p.setShape(nodes, sh.id));
 		}
 
-		new Setting(el).setName("Fill and border").setHeading();
-		this.dropdown(el, "Fill", FILLS, st.fill, (v) => set("fill", v));
-		this.color(el, "Fill color", st.fillColor, (v) => p.updateNodes(nodes, (s) => ({ ...s, fillColor: v, fill: v && !s.fill ? "soft" : s.fill })));
+		new Setting(el).setName("Surface").setHeading();
+		this.dropdown(el, "Surface", FILLS, st.fill, (v) => set("fill", v));
+		this.color(el, "Color", st.fillColor, (v) => p.updateNodes(nodes, (s) => ({ ...s, fillColor: v, fill: v && !s.fill ? "soft" : s.fill })));
 		this.dropdown(el, "Border style", BORDER_STYLES, st.borderStyle, (v) => set("borderStyle", v));
 		this.slider(el, "Border thickness", 0, 16, 1, st.borderWidth, 1, (v) => set("borderWidth", v), " px");
 		this.color(el, "Border color", st.borderColor, (v) => set("borderColor", v));
 		this.slider(el, "Corners", 0, 64, 1, st.radius, 8, (v) => set("radius", v), " px");
+
+		new Setting(el).setName("Accent, badge and progress").setHeading();
+		this.dropdown(el, "Accent", ACCENTS, st.accent, (v) => set("accent", v));
+		const badges: Option<string>[] = [{ value: undefined, label: "None" }, ...BADGES.map((b) => ({ value: b.label, label: b.label }))];
+		this.dropdown(el, "Badge", badges, st.badge, (v) => {
+			const b = BADGES.find((x) => x.label === v);
+			p.updateNodes(nodes, (s) => ({ ...s, badge: v, badgeColor: b ? b.color : s.badgeColor }));
+		});
+		new Setting(el).setName("Badge text").addText((t) => {
+			t.setPlaceholder("Your own label").setValue(st.badge ?? "");
+			t.inputEl.addEventListener("change", () => set("badge", t.getValue().slice(0, 24) || undefined));
+		});
+		this.color(el, "Badge color", st.badgeColor, (v) => set("badgeColor", v));
+		this.slider(el, "Progress", 0, 100, 5, st.progress, 0, (v) => set("progress", v), " %");
 
 		new Setting(el).setName("Effects").setHeading();
 		this.dropdown(el, "Shadow", SHADOWS, st.shadow, (v) => set("shadow", v));

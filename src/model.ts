@@ -6,7 +6,8 @@ export type ShapeId =
 	| "rectangle" | "rounded" | "pill" | "ellipse" | "circle"
 	| "diamond" | "hexagon" | "octagon" | "pentagon" | "triangle" | "triangle-down"
 	| "parallelogram" | "trapezoid" | "star" | "arrow-right" | "arrow-left" | "chevron"
-	| "cylinder" | "document" | "speech" | "note" | "cross" | "cloud" | "shield";
+	| "cylinder" | "document" | "speech" | "note" | "cross" | "cloud" | "shield"
+	| "squircle" | "blob" | "slanted" | "process" | "doc" | "database" | "bubble";
 
 export interface NodeStyle {
 	fontSize?: number;
@@ -23,17 +24,21 @@ export interface NodeStyle {
 	textColor?: string;
 	textShadow?: "soft" | "outline" | "neon" | "gradient";
 	shape?: ShapeId;
-	fill?: "none" | "soft" | "solid" | "gradient" | "aurora" | "neon" | "glass" | "paper";
+	fill?: "none" | "soft" | "solid" | "gradient" | "aurora" | "neon" | "glass" | "paper" | "mesh" | "elevated" | "outline";
 	fillColor?: string;
 	borderStyle?: "solid" | "dashed" | "dotted" | "double" | "none";
 	borderWidth?: number;
 	borderColor?: string;
 	radius?: number;
-	shadow?: "none" | "soft" | "medium" | "strong" | "glow" | "retro" | "float";
+	shadow?: "none" | "soft" | "medium" | "strong" | "glow" | "retro" | "float" | "layered";
 	opacity?: number;
 	rotate?: number;
 	padding?: number;
 	motion?: "breathe" | "flow" | "float" | "orbit" | "shimmer";
+	accent?: "top" | "left" | "spotlight" | "gradient-border";
+	badge?: string;
+	badgeColor?: string;
+	progress?: number;
 }
 
 export interface EdgeStyle {
@@ -49,6 +54,13 @@ export interface Option<T> {
 	value: T | undefined;
 	label: string;
 	icon?: string;
+	/** Old value: still drawn, but no longer offered in menus. */
+	legacy?: boolean;
+}
+
+/** The options shown in menus (old ones are hidden, except the one a card already uses). */
+export function visible<T>(options: Option<T>[], current?: T): Option<T>[] {
+	return options.filter((o) => !o.legacy || o.value === current);
 }
 
 // ---------- Fonts ----------
@@ -147,8 +159,12 @@ export interface ShapeDef {
 	icon: string;
 	// "css" shapes keep the native card and only change its corners;
 	// "svg" shapes are drawn with an SVG path (viewBox 0 0 100 100, stretched to the card).
-	kind: "css" | "svg";
+	kind: "css" | "svg" | "px";
 	path?: string;
+	/** "px" shapes: drawn in real pixels so corners stay round at any card size. */
+	build?: (w: number, h: number) => { body: string; extra?: string };
+	/** Old shapes: still drawn on cards that use them, but no longer offered in menus. */
+	legacy?: boolean;
 	extra?: string; // decorative extra stroke (no fill), e.g. cylinder top rim
 	pad?: [number, number, number?]; // inner padding for text: [top, sides, bottom] as fractions of the card height/width
 }
@@ -167,51 +183,174 @@ function star(n: number, outer: number, inner: number): string {
 	return poly(pts);
 }
 
+// ---------- Pixel-space geometry (rounded, modern shapes) ----------
+
+const f = (n: number) => +n.toFixed(2);
+
+/** Closed polygon with every corner rounded by r pixels. */
+function roundedPoly(pts: [number, number][], r: number): string {
+	const n = pts.length;
+	let d = "";
+	for (let i = 0; i < n; i++) {
+		const [px, py] = pts[(i - 1 + n) % n];
+		const [cx, cy] = pts[i];
+		const [nx, ny] = pts[(i + 1) % n];
+		const l1 = Math.hypot(cx - px, cy - py);
+		const l2 = Math.hypot(nx - cx, ny - cy);
+		const rr = Math.min(r, l1 / 2, l2 / 2);
+		const ax = cx + ((px - cx) / l1) * rr;
+		const ay = cy + ((py - cy) / l1) * rr;
+		const bx = cx + ((nx - cx) / l2) * rr;
+		const by = cy + ((ny - cy) / l2) * rr;
+		d += `${i === 0 ? "M" : "L"}${f(ax)},${f(ay)} Q${f(cx)},${f(cy)} ${f(bx)},${f(by)} `;
+	}
+	return d + "Z";
+}
+
+function roundedRect(x: number, y: number, w: number, h: number, r: number): string {
+	return roundedPoly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], r);
+}
+
+/** Superellipse ("squircle"), the smooth app-icon shape. */
+function squircle(w: number, h: number): string {
+	const n = 5;
+	const pts: string[] = [];
+	for (let i = 0; i < 96; i++) {
+		const t = (i / 96) * Math.PI * 2;
+		const c = Math.cos(t);
+		const sn = Math.sin(t);
+		const x = w / 2 + (w / 2) * Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+		const y = h / 2 + (h / 2) * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n);
+		pts.push(`${f(x)},${f(y)}`);
+	}
+	return "M" + pts.join(" L") + " Z";
+}
+
+/** Smooth closed curve through points (Catmull-Rom turned into cubic Beziers). */
+function smoothClosed(pts: [number, number][]): string {
+	const n = pts.length;
+	let d = `M${f(pts[0][0])},${f(pts[0][1])} `;
+	for (let i = 0; i < n; i++) {
+		const p0 = pts[(i - 1 + n) % n];
+		const p1 = pts[i];
+		const p2 = pts[(i + 1) % n];
+		const p3 = pts[(i + 2) % n];
+		const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+		const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+		d += `C${f(c1[0])},${f(c1[1])} ${f(c2[0])},${f(c2[1])} ${f(p2[0])},${f(p2[1])} `;
+	}
+	return d + "Z";
+}
+
+const BLOB: [number, number][] = [
+	[0.5, 0.02], [0.8, 0.08], [0.97, 0.35], [0.93, 0.7], [0.72, 0.95], [0.4, 0.98], [0.12, 0.82], [0.02, 0.5], [0.12, 0.18],
+];
+
+/** Shapes offered in menus (old shapes are hidden but still drawn). */
+export const MENU_SHAPES = (): ShapeDef[] => SHAPES.filter((s) => !s.legacy);
+
 export const SHAPES: ShapeDef[] = [
-	{ id: "rectangle", label: "Rectangle", icon: "square", kind: "css" },
-	{ id: "rounded", label: "Rounded", icon: "square", kind: "css" },
-	{ id: "pill", label: "Pill", icon: "pill", kind: "css" },
-	{ id: "ellipse", label: "Ellipse", icon: "circle", kind: "css", pad: [0.12, 0.12] },
-	{ id: "circle", label: "Circle (keeps round)", icon: "circle-dot", kind: "css", pad: [0.12, 0.12] },
-	{ id: "diamond", label: "Diamond", icon: "diamond", kind: "svg", path: poly([[50, 0], [100, 50], [50, 100], [0, 50]]), pad: [0.2, 0.2] },
-	{ id: "hexagon", label: "Hexagon", icon: "hexagon", kind: "svg", path: poly([[20, 0], [80, 0], [100, 50], [80, 100], [20, 100], [0, 50]]), pad: [0.06, 0.16] },
-	{ id: "octagon", label: "Octagon", icon: "octagon", kind: "svg", path: poly([[30, 0], [70, 0], [100, 30], [100, 70], [70, 100], [30, 100], [0, 70], [0, 30]]), pad: [0.1, 0.1] },
-	{ id: "pentagon", label: "Pentagon", icon: "pentagon", kind: "svg", path: poly([[50, 0], [100, 38], [81, 100], [19, 100], [0, 38]]), pad: [0.3, 0.17, 0.04] },
-	{ id: "triangle", label: "Triangle", icon: "triangle", kind: "svg", path: poly([[50, 0], [100, 100], [0, 100]]), pad: [0.5, 0.25, 0.03] },
-	{ id: "triangle-down", label: "Triangle (down)", icon: "triangle", kind: "svg", path: poly([[0, 0], [100, 0], [50, 100]]), pad: [0.03, 0.25, 0.5] },
-	{ id: "parallelogram", label: "Parallelogram (input/output)", icon: "rectangle-horizontal", kind: "svg", path: poly([[20, 0], [100, 0], [80, 100], [0, 100]]), pad: [0.06, 0.15] },
-	{ id: "trapezoid", label: "Trapezoid", icon: "rectangle-horizontal", kind: "svg", path: poly([[18, 0], [82, 0], [100, 100], [0, 100]]), pad: [0.06, 0.18] },
-	{ id: "star", label: "Star", icon: "star", kind: "svg", path: star(5, 50, 22), pad: [0.38, 0.3, 0.26] },
-	{ id: "arrow-right", label: "Arrow right", icon: "arrow-big-right", kind: "svg", path: poly([[0, 25], [68, 25], [68, 0], [100, 50], [68, 100], [68, 75], [0, 75]]), pad: [0.27, 0.06] },
-	{ id: "arrow-left", label: "Arrow left", icon: "arrow-big-left", kind: "svg", path: poly([[100, 25], [32, 25], [32, 0], [0, 50], [32, 100], [32, 75], [100, 75]]), pad: [0.27, 0.06] },
-	{ id: "chevron", label: "Chevron (step)", icon: "chevron-right", kind: "svg", path: poly([[0, 0], [82, 0], [100, 50], [82, 100], [0, 100], [18, 50]]), pad: [0.06, 0.17] },
-	{ id: "cylinder", label: "Cylinder (database)", icon: "database", kind: "svg", path: "M0,10 C0,-3 100,-3 100,10 L100,90 C100,103 0,103 0,90 Z", extra: "M0,10 C0,23 100,23 100,10", pad: [0.22, 0.05, 0.1] },
-	{ id: "document", label: "Document", icon: "file", kind: "svg", path: "M0,0 L100,0 L100,86 C80,72 62,100 38,92 C22,87 10,84 0,90 Z", pad: [0.04, 0.05, 0.16] },
-	{ id: "speech", label: "Speech bubble", icon: "message-square", kind: "svg", path: "M6,0 L94,0 Q100,0 100,6 L100,70 Q100,76 94,76 L42,76 L20,100 L24,76 L6,76 Q0,76 0,70 L0,6 Q0,0 6,0 Z", pad: [0.03, 0.04, 0.27] },
-	{ id: "note", label: "Sticky note (folded corner)", icon: "sticky-note", kind: "svg", path: poly([[0, 0], [100, 0], [100, 82], [82, 100], [0, 100]]), extra: "M100,82 L82,82 L82,100", pad: [0.04, 0.04] },
-	{ id: "cross", label: "Cross", icon: "plus", kind: "svg", path: poly([[33, 0], [67, 0], [67, 33], [100, 33], [100, 67], [67, 67], [67, 100], [33, 100], [33, 67], [0, 67], [0, 33], [33, 33]]), pad: [0.33, 0.06] },
-	{ id: "cloud", label: "Cloud", icon: "cloud", kind: "svg", path: "M25,90 C8,90 0,78 4,66 C-4,54 6,38 20,40 C20,20 40,10 54,20 C62,6 84,8 88,26 C100,30 102,48 94,56 C102,70 92,88 76,86 C70,96 52,98 44,90 C38,94 30,94 25,90 Z", pad: [0.24, 0.16, 0.16] },
-	{ id: "shield", label: "Shield", icon: "shield", kind: "svg", path: "M50,0 L100,12 L100,45 C100,75 75,92 50,100 C25,92 0,75 0,45 L0,12 Z", pad: [0.14, 0.12, 0.24] },
+	{ id: "rectangle", label: "Card", icon: "rectangle-horizontal", kind: "css" },
+	{ id: "rounded", label: "Soft rounded", icon: "square", kind: "css" },
+	{ id: "pill", label: "Pill (start / end)", icon: "pill", kind: "css" },
+	{ id: "ellipse", label: "Ellipse", icon: "circle", kind: "css", legacy: true, pad: [0.12, 0.12] },
+	{ id: "circle", label: "Circle", icon: "circle", kind: "css", pad: [0.12, 0.12] },
+	{ id: "squircle", label: "Squircle", icon: "squircle", kind: "px", pad: [0.08, 0.08], build: (w, h) => ({ body: squircle(w, h) }) },
+	{ id: "blob", label: "Blob", icon: "egg", kind: "px", pad: [0.16, 0.14], build: (w, h) => ({ body: smoothClosed(BLOB.map(([x, y]) => [x * w, y * h])) }) },
+	{ id: "diamond", label: "Decision (diamond)", icon: "diamond", kind: "px", pad: [0.2, 0.2], build: (w, h) => ({ body: roundedPoly([[w / 2, 1], [w - 1, h / 2], [w / 2, h - 1], [1, h / 2]], 14) }) },
+	{ id: "hexagon", label: "Hexagon", icon: "hexagon", kind: "px", pad: [0.06, 0.16], build: (w, h) => {
+		const k = Math.min(w * 0.2, h * 0.45);
+		return { body: roundedPoly([[k, 1], [w - k, 1], [w - 1, h / 2], [w - k, h - 1], [k, h - 1], [1, h / 2]], 12) };
+	} },
+	{ id: "slanted", label: "Input / output (slanted)", icon: "rectangle-horizontal", kind: "px", pad: [0.06, 0.15], build: (w, h) => {
+		const k = Math.min(w * 0.16, h * 0.4);
+		return { body: roundedPoly([[k, 1], [w - 1, 1], [w - k, h - 1], [1, h - 1]], 12) };
+	} },
+	{ id: "process", label: "Predefined process", icon: "columns-3", kind: "px", pad: [0.06, 0.12], build: (w, h) => {
+		const k = Math.min(w * 0.08, 22);
+		return { body: roundedRect(1, 1, w - 2, h - 2, 14), extra: `M${f(k)},6 L${f(k)},${f(h - 6)} M${f(w - k)},6 L${f(w - k)},${f(h - 6)}` };
+	} },
+	{ id: "doc", label: "Document", icon: "file-text", kind: "px", pad: [0.06, 0.06, 0.18], build: (w, h) => {
+		const r = 14;
+		const b = h - Math.min(h * 0.12, 18);
+		return { body: `M1,${r} Q1,1 ${r},1 L${f(w - r)},1 Q${f(w - 1)},1 ${f(w - 1)},${r} L${f(w - 1)},${f(b)} C${f(w * 0.75)},${f(b - h * 0.1)} ${f(w * 0.5)},${f(h + h * 0.04)} ${f(w * 0.25)},${f(b)} C${f(w * 0.12)},${f(b - h * 0.04)} ${f(w * 0.05)},${f(b - h * 0.02)} 1,${f(b)} Z` };
+	} },
+	{ id: "database", label: "Database", icon: "database", kind: "px", pad: [0.2, 0.06, 0.08], build: (w, h) => {
+		const e = Math.min(h * 0.14, 26);
+		return {
+			body: `M1,${f(e)} C1,${f(-e / 3)} ${f(w - 1)},${f(-e / 3)} ${f(w - 1)},${f(e)} L${f(w - 1)},${f(h - e)} C${f(w - 1)},${f(h + e / 3)} 1,${f(h + e / 3)} 1,${f(h - e)} Z`,
+			extra: `M1,${f(e)} C1,${f(e * 2.3)} ${f(w - 1)},${f(e * 2.3)} ${f(w - 1)},${f(e)}`,
+		};
+	} },
+	{ id: "bubble", label: "Speech bubble", icon: "message-circle", kind: "px", pad: [0.04, 0.05, 0.24], build: (w, h) => {
+		const t = Math.min(h * 0.2, 28);
+		const r = 16;
+		const bh = h - t;
+		const tx = Math.min(w * 0.18, 60);
+		return { body: `M${r},1 L${f(w - r)},1 Q${f(w - 1)},1 ${f(w - 1)},${r} L${f(w - 1)},${f(bh - r)} Q${f(w - 1)},${f(bh)} ${f(w - r)},${f(bh)} L${f(tx + 26)},${f(bh)} C${f(tx + 14)},${f(bh)} ${f(tx + 4)},${f(h - 6)} ${f(tx - 6)},${f(h - 1)} C${f(tx)},${f(bh + t * 0.5)} ${f(tx - 2)},${f(bh)} ${f(tx - 14)},${f(bh)} L${r},${f(bh)} Q1,${f(bh)} 1,${f(bh - r)} L1,${r} Q1,1 ${r},1 Z` };
+	} },
+	{ id: "octagon", label: "Octagon", icon: "octagon", kind: "svg", legacy: true, path: poly([[30, 0], [70, 0], [100, 30], [100, 70], [70, 100], [30, 100], [0, 70], [0, 30]]), pad: [0.1, 0.1] },
+	{ id: "pentagon", label: "Pentagon", icon: "pentagon", kind: "svg", legacy: true, path: poly([[50, 0], [100, 38], [81, 100], [19, 100], [0, 38]]), pad: [0.3, 0.17, 0.04] },
+	{ id: "triangle", label: "Triangle", icon: "triangle", kind: "svg", legacy: true, path: poly([[50, 0], [100, 100], [0, 100]]), pad: [0.5, 0.25, 0.03] },
+	{ id: "triangle-down", label: "Triangle (down)", icon: "triangle", kind: "svg", legacy: true, path: poly([[0, 0], [100, 0], [50, 100]]), pad: [0.03, 0.25, 0.5] },
+	{ id: "parallelogram", label: "Parallelogram (input/output)", icon: "rectangle-horizontal", kind: "svg", legacy: true, path: poly([[20, 0], [100, 0], [80, 100], [0, 100]]), pad: [0.06, 0.15] },
+	{ id: "trapezoid", label: "Trapezoid", icon: "rectangle-horizontal", kind: "svg", legacy: true, path: poly([[18, 0], [82, 0], [100, 100], [0, 100]]), pad: [0.06, 0.18] },
+	{ id: "star", label: "Star", icon: "star", kind: "svg", legacy: true, path: star(5, 50, 22), pad: [0.38, 0.3, 0.26] },
+	{ id: "arrow-right", label: "Arrow right", icon: "arrow-big-right", kind: "svg", legacy: true, path: poly([[0, 25], [68, 25], [68, 0], [100, 50], [68, 100], [68, 75], [0, 75]]), pad: [0.27, 0.06] },
+	{ id: "arrow-left", label: "Arrow left", icon: "arrow-big-left", kind: "svg", legacy: true, path: poly([[100, 25], [32, 25], [32, 0], [0, 50], [32, 100], [32, 75], [100, 75]]), pad: [0.27, 0.06] },
+	{ id: "chevron", label: "Chevron (step)", icon: "chevron-right", kind: "svg", legacy: true, path: poly([[0, 0], [82, 0], [100, 50], [82, 100], [0, 100], [18, 50]]), pad: [0.06, 0.17] },
+	{ id: "cylinder", label: "Cylinder (database)", icon: "database", kind: "svg", legacy: true, path: "M0,10 C0,-3 100,-3 100,10 L100,90 C100,103 0,103 0,90 Z", extra: "M0,10 C0,23 100,23 100,10", pad: [0.22, 0.05, 0.1] },
+	{ id: "document", label: "Document", icon: "file", kind: "svg", legacy: true, path: "M0,0 L100,0 L100,86 C80,72 62,100 38,92 C22,87 10,84 0,90 Z", pad: [0.04, 0.05, 0.16] },
+	{ id: "speech", label: "Speech bubble", icon: "message-square", kind: "svg", legacy: true, path: "M6,0 L94,0 Q100,0 100,6 L100,70 Q100,76 94,76 L42,76 L20,100 L24,76 L6,76 Q0,76 0,70 L0,6 Q0,0 6,0 Z", pad: [0.03, 0.04, 0.27] },
+	{ id: "note", label: "Sticky note (folded corner)", icon: "sticky-note", kind: "svg", legacy: true, path: poly([[0, 0], [100, 0], [100, 82], [82, 100], [0, 100]]), extra: "M100,82 L82,82 L82,100", pad: [0.04, 0.04] },
+	{ id: "cross", label: "Cross", icon: "plus", kind: "svg", legacy: true, path: poly([[33, 0], [67, 0], [67, 33], [100, 33], [100, 67], [67, 67], [67, 100], [33, 100], [33, 67], [0, 67], [0, 33], [33, 33]]), pad: [0.33, 0.06] },
+	{ id: "cloud", label: "Cloud", icon: "cloud", kind: "svg", legacy: true, path: "M25,90 C8,90 0,78 4,66 C-4,54 6,38 20,40 C20,20 40,10 54,20 C62,6 84,8 88,26 C100,30 102,48 94,56 C102,70 92,88 76,86 C70,96 52,98 44,90 C38,94 30,94 25,90 Z", pad: [0.24, 0.16, 0.16] },
+	{ id: "shield", label: "Shield", icon: "shield", kind: "svg", legacy: true, path: "M50,0 L100,12 L100,45 C100,75 75,92 50,100 C25,92 0,75 0,45 L0,12 Z", pad: [0.14, 0.12, 0.24] },
 ];
 
 export const FILLS: Option<NodeStyle["fill"]>[] = [
 	{ value: undefined, label: "Default", icon: "square" },
-	{ value: "none", label: "Transparent", icon: "square-dashed" },
-	{ value: "soft", label: "Soft tint", icon: "square" },
-	{ value: "solid", label: "Solid", icon: "square" },
-	{ value: "gradient", label: "Gradient", icon: "blend" },
-	{ value: "aurora", label: "Aurora (two-tone)", icon: "rainbow" },
-	{ value: "neon", label: "Neon outline", icon: "zap" },
+	{ value: "elevated", label: "Elevated", icon: "layers-2" },
+	{ value: "soft", label: "Tinted", icon: "square" },
+	{ value: "outline", label: "Outline", icon: "square-dashed" },
+	{ value: "solid", label: "Solid color", icon: "square" },
 	{ value: "glass", label: "Frosted glass", icon: "glass-water" },
-	{ value: "paper", label: "Paper (lined)", icon: "notebook" },
+	{ value: "gradient", label: "Soft gradient", icon: "blend" },
+	{ value: "aurora", label: "Aurora", icon: "rainbow" },
+	{ value: "mesh", label: "Mesh gradient", icon: "sparkles" },
+	{ value: "neon", label: "Neon", icon: "zap" },
+	{ value: "none", label: "Transparent", icon: "eye-off" },
+	{ value: "paper", label: "Paper (lined)", icon: "notebook", legacy: true },
 ];
+
+export const ACCENTS: Option<NodeStyle["accent"]>[] = [
+	{ value: undefined, label: "None", icon: "circle-off" },
+	{ value: "top", label: "Color bar on top", icon: "panel-top" },
+	{ value: "left", label: "Color stripe on the left", icon: "panel-left" },
+	{ value: "spotlight", label: "Spotlight glow", icon: "sun" },
+	{ value: "gradient-border", label: "Gradient border", icon: "square-dashed-bottom" },
+];
+
+export interface BadgeDef { label: string; color: string; icon: string }
+
+export const BADGES: BadgeDef[] = [
+	{ label: "To do", color: "var(--color-blue)", icon: "circle" },
+	{ label: "Doing", color: "var(--color-orange)", icon: "loader" },
+	{ label: "Done", color: "var(--color-green)", icon: "circle-check" },
+	{ label: "Important", color: "var(--color-red)", icon: "flame" },
+	{ label: "Idea", color: "var(--color-purple)", icon: "lightbulb" },
+	{ label: "Question", color: "var(--color-yellow)", icon: "circle-help" },
+	{ label: "New", color: "var(--color-cyan)", icon: "sparkles" },
+];
+
+export const PROGRESS_STEPS = [0, 10, 25, 50, 75, 90, 100];
 
 export const BORDER_STYLES: Option<NodeStyle["borderStyle"]>[] = [
 	{ value: undefined, label: "Default" },
 	{ value: "solid", label: "Solid" },
 	{ value: "dashed", label: "Dashed" },
 	{ value: "dotted", label: "Dotted" },
-	{ value: "double", label: "Double" },
+	{ value: "double", label: "Double", legacy: true },
 	{ value: "none", label: "No border" },
 ];
 
@@ -233,12 +372,13 @@ export const MOTIONS: Option<NodeStyle["motion"]>[] = [
 export const SHADOWS: Option<NodeStyle["shadow"]>[] = [
 	{ value: undefined, label: "Default" },
 	{ value: "none", label: "None (flat)" },
-	{ value: "soft", label: "Soft" },
-	{ value: "medium", label: "Medium" },
-	{ value: "strong", label: "Strong" },
+	{ value: "soft", label: "Subtle" },
+	{ value: "layered", label: "Layered (realistic)" },
 	{ value: "float", label: "Floating" },
-	{ value: "glow", label: "Glow" },
-	{ value: "retro", label: "Retro (hard offset)" },
+	{ value: "glow", label: "Color glow" },
+	{ value: "medium", label: "Medium", legacy: true },
+	{ value: "strong", label: "Strong", legacy: true },
+	{ value: "retro", label: "Retro (hard offset)", legacy: true },
 ];
 
 export const EDGE_WIDTHS = [1, 2, 3, 4, 6, 8, 12];
@@ -316,6 +456,7 @@ const NODE_VARS = [
 	"--ss-font-size", "--ss-font", "--ss-weight", "--ss-line-height", "--ss-letter-spacing",
 	"--ss-text-color", "--ss-fill-color", "--ss-border-width", "--ss-border-color", "--ss-radius",
 	"--ss-opacity", "--ss-rotate", "--ss-padding", "--ss-pad-y", "--ss-pad-x", "--ss-pad-b",
+	"--ss-badge-color", "--ss-progress",
 ];
 
 export function applyNodeStyle(nodeEl: HTMLElement, style: NodeStyle | undefined) {
@@ -345,7 +486,7 @@ export function applyNodeStyle(nodeEl: HTMLElement, style: NodeStyle | undefined
 
 	const shape = SHAPES.find((x) => x.id === s.shape);
 	setAttr(nodeEl, "data-ss-shape", shape && shape.id !== "rectangle" ? shape.id : undefined);
-	setAttr(nodeEl, "data-ss-svg-shape", shape?.kind === "svg");
+	setAttr(nodeEl, "data-ss-svg-shape", shape?.kind === "svg" || shape?.kind === "px");
 	if (shape?.pad) {
 		setVar(nodeEl, "--ss-pad-y", shape.pad[0]);
 		setVar(nodeEl, "--ss-pad-x", shape.pad[1]);
@@ -371,6 +512,11 @@ export function applyNodeStyle(nodeEl: HTMLElement, style: NodeStyle | undefined
 	setAttr(nodeEl, "data-ss-padding", s.padding !== undefined);
 	setVar(nodeEl, "--ss-padding", s.padding !== undefined ? `${s.padding}px` : undefined);
 	setAttr(nodeEl, "data-ss-motion", s.motion);
+	setAttr(nodeEl, "data-ss-accent", s.accent);
+	setVar(nodeEl, "--ss-badge-color", s.badgeColor);
+	const prog = s.progress !== undefined ? Math.max(0, Math.min(100, s.progress)) : undefined;
+	setVar(nodeEl, "--ss-progress", prog !== undefined ? `${prog}%` : undefined);
+	renderDeco(nodeEl, s, prog);
 	const spin = nodeEl.querySelector<SVGAnimationElement>(":scope > svg.ss-shape .ss-spin");
 	if (spin) {
 		const want = s.motion === "flow";
@@ -379,17 +525,88 @@ export function applyNodeStyle(nodeEl: HTMLElement, style: NodeStyle | undefined
 	}
 }
 
+/** Accent, badge and progress bar live in one small overlay that never catches the mouse. */
+function renderDeco(nodeEl: HTMLElement, s: NodeStyle, prog: number | undefined) {
+	let deco = nodeEl.querySelector<HTMLElement>(":scope > .ss-deco");
+	if (!s.accent && !s.badge && prog === undefined) {
+		deco?.remove();
+		return;
+	}
+	if (!deco) {
+		deco = nodeEl.ownerDocument.createElement("div");
+		deco.className = "ss-deco";
+		deco.setAttribute("aria-hidden", "true");
+	}
+	// keep it just above the card body (Obsidian may add the body after us)
+	const container = nodeEl.querySelector(":scope > .canvas-node-container");
+	if (container && container.nextElementSibling !== deco) container.after(deco);
+	else if (!container && deco.parentElement !== nodeEl) nodeEl.append(deco);
+	let badge = deco.querySelector<HTMLElement>(":scope > .ss-badge");
+	if (s.badge) {
+		if (!badge) {
+			badge = nodeEl.ownerDocument.createElement("span");
+			badge.className = "ss-badge";
+			deco.append(badge);
+		}
+		badge.textContent = s.badge;
+	} else badge?.remove();
+	let bar = deco.querySelector<HTMLElement>(":scope > .ss-progress");
+	if (prog !== undefined) {
+		if (!bar) {
+			bar = nodeEl.ownerDocument.createElement("div");
+			bar.className = "ss-progress";
+			bar.append(nodeEl.ownerDocument.createElement("div"));
+			deco.append(bar);
+		}
+		bar.setAttribute("data-done", prog >= 100 ? "1" : "0");
+	} else bar?.remove();
+}
+
 let gradientCounter = 0;
+
+const sizeWatchers = new WeakMap<HTMLElement, ResizeObserver>();
+
+function nodeSize(nodeEl: HTMLElement): [number, number] {
+	const w = parseFloat(nodeEl.style.width) || nodeEl.offsetWidth || 100;
+	const h = parseFloat(nodeEl.style.height) || nodeEl.offsetHeight || 100;
+	return [Math.max(w, 4), Math.max(h, 4)];
+}
+
+/** Redraws a pixel-space shape so its corners stay crisp at the card's real size. */
+function drawPx(nodeEl: HTMLElement, svg: SVGSVGElement, shape: ShapeDef) {
+	if (!shape.build) return;
+	const [w, h] = nodeSize(nodeEl);
+	const key = `${Math.round(w)}x${Math.round(h)}`;
+	if (svg.getAttribute("data-size") === key) return;
+	svg.setAttribute("data-size", key);
+	svg.setAttribute("viewBox", `0 0 ${f(w)} ${f(h)}`);
+	const { body, extra } = shape.build(w, h);
+	svg.querySelector(".ss-shape-body")?.setAttribute("d", body);
+	svg.querySelector(".ss-shape-orbit")?.setAttribute("d", body);
+	const ex = svg.querySelector(".ss-shape-extra");
+	if (ex) ex.setAttribute("d", extra ?? "");
+}
+
+function stopWatching(nodeEl: HTMLElement) {
+	sizeWatchers.get(nodeEl)?.disconnect();
+	sizeWatchers.delete(nodeEl);
+}
 
 function renderShapeSvg(nodeEl: HTMLElement, shape: ShapeDef | undefined) {
 	let svg = nodeEl.querySelector<SVGSVGElement>(":scope > svg.ss-shape");
 	const doc = nodeEl.ownerDocument;
-	if (!shape || shape.kind !== "svg" || !shape.path) {
+	const drawable = shape && ((shape.kind === "svg" && shape.path) || (shape.kind === "px" && shape.build));
+	if (!shape || !drawable) {
 		svg?.remove();
+		stopWatching(nodeEl);
 		return;
 	}
-	if (svg && svg.getAttribute("data-shape") === shape.id) return;
+	if (svg && svg.getAttribute("data-shape") === shape.id) {
+		if (shape.kind === "px") drawPx(nodeEl, svg, shape);
+		return;
+	}
 	svg?.remove();
+	stopWatching(nodeEl);
 	svg = doc.createElementNS(SVG_NS, "svg");
 	svg.setAttribute("class", "ss-shape");
 	svg.setAttribute("data-shape", shape.id);
@@ -426,26 +643,37 @@ function renderShapeSvg(nodeEl: HTMLElement, shape: ShapeDef | undefined) {
 	grad.append(spin);
 	defs.append(grad);
 	svg.append(defs);
+	const d = shape.path ?? "";
 	const path = doc.createElementNS(SVG_NS, "path");
 	path.setAttribute("class", "ss-shape-body");
-	path.setAttribute("d", shape.path);
+	path.setAttribute("d", d);
 	path.setAttribute("vector-effect", "non-scaling-stroke");
 	path.style.setProperty("--ss-gradient", `url(#${gid})`);
 	svg.append(path);
 	const orbit = doc.createElementNS(SVG_NS, "path");
 	orbit.setAttribute("class", "ss-shape-orbit");
-	orbit.setAttribute("d", shape.path);
+	orbit.setAttribute("d", d);
 	orbit.setAttribute("pathLength", "100");
 	orbit.setAttribute("vector-effect", "non-scaling-stroke");
 	svg.append(orbit);
-	if (shape.extra) {
+	if (shape.extra || shape.kind === "px") {
 		const extra = doc.createElementNS(SVG_NS, "path");
 		extra.setAttribute("class", "ss-shape-extra");
-		extra.setAttribute("d", shape.extra);
+		extra.setAttribute("d", shape.extra ?? "");
 		extra.setAttribute("vector-effect", "non-scaling-stroke");
 		svg.append(extra);
 	}
 	nodeEl.prepend(svg);
+	if (shape.kind === "px") {
+		const el = svg;
+		drawPx(nodeEl, el, shape);
+		const win = doc.defaultView;
+		if (win?.ResizeObserver) {
+			const ro = new win.ResizeObserver(() => drawPx(nodeEl, el, shape));
+			ro.observe(nodeEl);
+			sizeWatchers.set(nodeEl, ro);
+		}
+	}
 }
 
 /** The DOM parts of a canvas arrow that we style. */

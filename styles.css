@@ -456,6 +456,173 @@ body.ss-motion-paused g[data-ss-edge-flow] .canvas-display-path { animation: non
 }
 
 /* =====================================================================
+   2.0 modern surfaces, accents, badges and progress
+   ===================================================================== */
+.canvas-node[data-ss] {
+	--ss-ink: color-mix(in srgb, var(--text-normal) 12%, transparent);
+	--ss-m1: oklch(from var(--ss-fc) clamp(0.6, l, 0.74) max(c, 0.15) calc(h + 38));
+	--ss-m2: oklch(from var(--ss-fc) clamp(0.52, l, 0.68) max(c, 0.17) calc(h - 42));
+	--ss-elev: linear-gradient(180deg, color-mix(in srgb, var(--text-normal) 7%, var(--background-primary)), color-mix(in srgb, var(--text-normal) 3%, var(--background-primary)));
+	--ss-layered: 0 1px 1px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.08), 0 8px 16px rgba(0, 0, 0, 0.12), 0 18px 36px -8px rgba(0, 0, 0, 0.22);
+}
+
+/* Elevated: clean card that sits above the canvas */
+.canvas-node[data-ss-fill="elevated"] .canvas-node-container {
+	background: var(--ss-elev);
+	box-shadow: var(--ss-layered), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.canvas-node[data-ss-fill="elevated"]:not([data-ss-svg-shape]):not(.is-selected):not(.is-focused):not([data-ss-border-color]) .canvas-node-container {
+	border-color: var(--ss-ink);
+}
+.canvas-node[data-ss-fill="elevated"][data-ss-shadow]:not(.is-selected):not(.is-focused) .canvas-node-container {
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+/* Outline: crisp colored line, almost no fill */
+.canvas-node[data-ss-fill="outline"] .canvas-node-container {
+	background: color-mix(in srgb, var(--ss-fc) 5%, var(--background-primary));
+	border-width: var(--ss-border-width, 1.5px);
+}
+.canvas-node[data-ss-fill="outline"]:not([data-ss-svg-shape]):not(.is-selected):not(.is-focused):not([data-ss-border-color]) .canvas-node-container {
+	border-color: var(--ss-fc);
+}
+/* Mesh: several soft color spots blended together */
+.canvas-node[data-ss-fill="mesh"] .canvas-node-container {
+	background:
+		radial-gradient(65% 85% at 5% 5%, var(--ss-m1), transparent 72%),
+		radial-gradient(60% 80% at 100% 10%, var(--ss-m2), transparent 72%),
+		radial-gradient(70% 90% at 80% 105%, color-mix(in srgb, var(--ss-m1) 60%, white 10%), transparent 70%),
+		radial-gradient(55% 75% at 5% 100%, var(--ss-m2), transparent 72%),
+		oklch(from var(--ss-fc) 0.52 max(c, 0.14) h);
+	background-size: 100% 100%;
+}
+.canvas-node[data-ss-fill="mesh"]:not([data-ss-svg-shape]):not(.is-selected):not(.is-focused):not([data-ss-border-color]) .canvas-node-container {
+	border-color: rgba(255, 255, 255, 0.14);
+}
+.canvas-node[data-ss-motion="flow"][data-ss-fill="mesh"] .canvas-node-container {
+	background-size: 200% 200%;
+}
+.canvas-node:is([data-ss-fill="aurora"], [data-ss-fill="mesh"]):not([data-ss-text-color]) .canvas-node-content {
+	--text-normal: #fff; --text-muted: rgba(255, 255, 255, 0.78); --h1-color: #fff; --h2-color: #fff; --h3-color: #fff; --h4-color: #fff; --bold-color: #fff; color: #fff;
+}
+/* softer default for "Soft rounded" */
+.canvas-node[data-ss-shape="rounded"] .canvas-node-container { border-radius: var(--ss-radius, 20px); }
+.canvas-node[data-ss-shape="rounded"] { --ss-r: var(--ss-radius, 20px); }
+
+/* Layered shadow: several soft shadows, like real light */
+.canvas-node[data-ss-shadow="layered"] {
+	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.1)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1)) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.18));
+}
+
+/* SVG / pixel shapes with the new surfaces */
+.canvas-node[data-ss-fill="elevated"] > svg.ss-shape .ss-shape-body { fill: color-mix(in srgb, var(--text-normal) 6%, var(--background-primary)); }
+.canvas-node[data-ss-fill="elevated"]:not([data-ss-border-color]) > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) { stroke: var(--ss-ink); }
+.canvas-node[data-ss-fill="elevated"][data-ss-svg-shape]:not([data-ss-shadow]):not([data-ss-motion="breathe"]) {
+	filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.12)) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.18));
+}
+.canvas-node[data-ss-fill="outline"] > svg.ss-shape .ss-shape-body { fill: color-mix(in srgb, var(--ss-fc) 5%, var(--background-primary)); }
+.canvas-node[data-ss-fill="outline"]:not([data-ss-border-color]) > svg.ss-shape :is(.ss-shape-body, .ss-shape-extra) { stroke: var(--ss-fc); }
+.canvas-node[data-ss-fill="mesh"] > svg.ss-shape .ss-shape-body { fill: var(--ss-gradient); }
+.canvas-node[data-ss-fill="mesh"] > svg.ss-shape .ss-stop-1 { stop-color: var(--ss-m1); }
+.canvas-node[data-ss-fill="mesh"] > svg.ss-shape .ss-stop-m { stop-color: oklch(from var(--ss-fc) 0.45 max(c, 0.12) h); }
+.canvas-node[data-ss-fill="mesh"] > svg.ss-shape .ss-stop-2 { stop-color: var(--ss-m2); }
+.canvas-node:is([data-ss-fill="mesh"], [data-ss-fill="aurora"]):not([data-ss-border-color]) > svg.ss-shape .ss-shape-extra { stroke: rgba(255, 255, 255, 0.45); }
+.canvas-node[data-ss-fill="mesh"]:not([data-ss-border-color]) > svg.ss-shape .ss-shape-body { stroke: rgba(255, 255, 255, 0.16); }
+
+/* Overlay for accent, badge and progress (never catches the mouse) */
+.canvas-node > .ss-deco {
+	position: absolute;
+	inset: 0;
+	border-radius: var(--ss-r, var(--radius-m, 8px));
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 1;
+	--ss-ac: var(--ss-fc, var(--color-accent));
+}
+.canvas-node[data-ss-svg-shape] > .ss-deco { overflow: visible; border-radius: 0; }
+.canvas-node > .ss-deco::before {
+	content: "";
+	position: absolute;
+	display: none;
+}
+.canvas-node[data-ss-accent="top"]:not([data-ss-svg-shape]) > .ss-deco::before {
+	display: block;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 5px;
+	background: linear-gradient(90deg, var(--ss-fc3), var(--ss-ac) 50%, var(--ss-fc2));
+}
+.canvas-node[data-ss-accent="left"]:not([data-ss-svg-shape]) > .ss-deco::before {
+	display: block;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 5px;
+	background: linear-gradient(180deg, var(--ss-ac), color-mix(in srgb, var(--ss-ac) 55%, var(--ss-fc2)));
+}
+.canvas-node[data-ss-accent="spotlight"]:not([data-ss-svg-shape]) > .ss-deco::before {
+	display: block;
+	inset: 0;
+	background: radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--ss-ac) 30%, transparent), transparent 70%);
+}
+.canvas-node[data-ss-accent="gradient-border"]:not([data-ss-svg-shape]) > .ss-deco::before {
+	display: block;
+	inset: 0;
+	border-radius: inherit;
+	padding: 2px;
+	background: linear-gradient(135deg, var(--ss-fc3), var(--ss-ac), var(--ss-fc2));
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+}
+.canvas-node[data-ss-accent="gradient-border"]:not(.is-selected):not(.is-focused):not([data-ss-svg-shape]) .canvas-node-container { border-color: transparent; }
+.canvas-node[data-ss-accent="left"]:not([data-ss-padding]):not([data-ss-svg-shape]) .canvas-node-content .markdown-preview-view { padding-left: 14px; }
+
+.canvas-node > .ss-deco > .ss-badge {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	max-width: 70%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding: 2px 9px;
+	border-radius: 999px;
+	font-family: var(--font-interface);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	line-height: 1.5;
+	color: color-mix(in srgb, var(--ss-badge-color, var(--ss-ac)) 80%, var(--text-normal));
+	background: color-mix(in srgb, var(--ss-badge-color, var(--ss-ac)) 18%, var(--background-primary));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ss-badge-color, var(--ss-ac)) 45%, transparent);
+}
+.canvas-node[data-ss-accent="top"] > .ss-deco > .ss-badge { top: 12px; }
+.canvas-node[data-ss-svg-shape] > .ss-deco > .ss-badge { top: -10px; right: 6%; background: var(--background-primary); }
+
+.canvas-node > .ss-deco > .ss-progress {
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	bottom: 10px;
+	height: 5px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--text-normal) 12%, transparent);
+	overflow: hidden;
+}
+.canvas-node[data-ss-svg-shape] > .ss-deco > .ss-progress { left: 30%; right: 30%; bottom: 16%; }
+.canvas-node > .ss-deco > .ss-progress > div {
+	height: 100%;
+	width: var(--ss-progress, 0%);
+	border-radius: inherit;
+	background: linear-gradient(90deg, color-mix(in srgb, var(--ss-badge-color, var(--ss-ac)) 45%, transparent), var(--ss-badge-color, var(--ss-ac)));
+	box-shadow: 0 0 8px color-mix(in srgb, var(--ss-badge-color, var(--ss-ac)) 50%, transparent);
+	transition: width 0.4s ease;
+}
+.canvas-node > .ss-deco > .ss-progress[data-done="1"] > div { background: var(--color-green); }
+.canvas-node:has(> .ss-deco > .ss-progress):not([data-ss-padding]) .canvas-node-content .markdown-preview-view { padding-bottom: 22px; }
+
+/* =====================================================================
    Arrows (edges)
    ===================================================================== */
 g[data-ss-edge] {

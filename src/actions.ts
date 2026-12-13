@@ -3,7 +3,7 @@
 import { Notice } from "obsidian";
 import type CanvasStyleStudio from "./main";
 import { Canvas, CanvasNode, activeCanvas, getNodeStyle, nodeType, selectionOf } from "./canvas";
-import { SHAPES, ShapeId } from "./model";
+import { MENU_SHAPES, ShapeId } from "./model";
 import { Preset } from "./settings";
 import { ListSuggestModal, TextPromptModal } from "./modals";
 
@@ -70,7 +70,7 @@ export class CanvasActions {
 	}
 
 	pickShapeCard() {
-		new ListSuggestModal(this.plugin.app, SHAPES, (s) => s.label, (s) => this.createCard(undefined, s.id), "New card with shape...").open();
+		new ListSuggestModal(this.plugin.app, MENU_SHAPES(), (s) => s.label, (s) => this.createCard(undefined, s.id), "New card with shape...").open();
 	}
 
 	/** A category box (Canvas group). Wraps the selected cards when there are any. */

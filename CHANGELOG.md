@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.0
+
+### A modern redesign
+- **New shapes, drawn at the real card size** so corners stay round and lines stay crisp at any size: Squircle, Blob, Decision (rounded diamond), Hexagon, Input / output, Process, Document, Database, Speech bubble.
+- **New surfaces**: Elevated (clean raised card), Outline, Mesh gradient. "Soft tint" is now called "Tinted".
+- **Accents**: color bar on top, color stripe on the left, spotlight glow, gradient border.
+- **Badges**: To do, Doing, Done, Important, Idea, Question, New, or your own text and color.
+- **Progress bars** on any card (turns green at 100 %).
+- **Layered shadow** (several soft shadows, like real light).
+- **22 new built-in presets**: Hero title, Clean card, Glass card, Aurora, Mesh, Neon, Spotlight, Gradient border, Info / Success / Warning / Danger callouts, task cards (to do, doing, done), Decision, Start / End, Database, Sticky note, Ghost.
+- Menus and the inspector are reorganized: Surface, Color, Accent, Badge, Progress bar, Border, Corners, Shadow, Animation.
+
+### Kept for old canvases
+- The 1.x shapes (star, cloud, arrows, triangles...), the lined paper fill, the double border and the retro / medium / strong shadows are no longer offered in menus, but cards that already use them look exactly the same.
+- Your own presets are kept. Untouched 1.x built-in presets are replaced by the new ones.
+
 ## 1.2.0
 
 ### New: create and arrange, without the toolbar

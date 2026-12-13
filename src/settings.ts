@@ -19,9 +19,11 @@ export interface Settings {
 	recentColors: string[];
 	circleKeepsSquare: boolean;
 	pauseAnimations: boolean;
+	presetsVersion: number;
 }
 
-export const DEFAULT_PRESETS: Preset[] = [
+/** Built-in presets of 1.x (used to swap them for the new ones without touching your own). */
+export const LEGACY_PRESETS: Preset[] = [
 	{ name: "Big title", node: { fontSize: 48, fontWeight: 800, align: "center", valign: "middle", fill: "none", borderStyle: "none", shadow: "none" } },
 	{ name: "Section header", node: { fontSize: 28, fontWeight: 700, align: "center", valign: "middle", fill: "soft", radius: 12 } },
 	{ name: "Sticky note", node: { shape: "note", fill: "solid", fillColor: "#ffe873", textColor: "#2b2b2b", fontFamily: "hand", fontSize: 20, shadow: "float", rotate: -2, borderStyle: "none" } },
@@ -41,6 +43,43 @@ export const DEFAULT_PRESETS: Preset[] = [
 	{ name: "Flowing arrow", edge: { pattern: "dashed", flow: "normal", width: 3 } },
 ];
 
+export const DEFAULT_PRESETS: Preset[] = [
+	{ name: "Hero title", node: { fontSize: 44, fontWeight: 800, letterSpacing: -0.05, align: "center", valign: "middle", fill: "none", borderStyle: "none", shadow: "none", textShadow: "gradient" } },
+	{ name: "Clean card", node: { fill: "elevated", radius: 16, accent: "top" } },
+	{ name: "Glass card", node: { fill: "glass", borderColor: "rgba(255,255,255,0.28)", borderWidth: 1, radius: 20, shadow: "layered" } },
+	{ name: "Aurora", node: { fill: "aurora", motion: "flow", borderStyle: "none", shadow: "glow", radius: 20, fontWeight: 700, fontSize: 22, align: "center", valign: "middle" } },
+	{ name: "Mesh", node: { fill: "mesh", radius: 20, shadow: "layered", fontWeight: 600, align: "center", valign: "middle" } },
+	{ name: "Neon", node: { fill: "neon", motion: "orbit", fontFamily: "mono", fontWeight: 600, radius: 14, align: "center", valign: "middle" } },
+	{ name: "Spotlight", node: { fill: "elevated", accent: "spotlight", radius: 18 } },
+	{ name: "Gradient border", node: { fill: "elevated", accent: "gradient-border", radius: 18, shadow: "glow" } },
+	{ name: "Info", node: { fill: "soft", fillColor: "var(--color-blue)", accent: "left", radius: 10, borderStyle: "none", badge: "Info", badgeColor: "var(--color-blue)" } },
+	{ name: "Success", node: { fill: "soft", fillColor: "var(--color-green)", accent: "left", radius: 10, borderStyle: "none", badge: "Done", badgeColor: "var(--color-green)" } },
+	{ name: "Warning", node: { fill: "soft", fillColor: "var(--color-orange)", accent: "left", radius: 10, borderStyle: "none", badge: "Warning", badgeColor: "var(--color-orange)" } },
+	{ name: "Danger", node: { fill: "soft", fillColor: "var(--color-red)", accent: "left", radius: 10, borderStyle: "none", badge: "Important", badgeColor: "var(--color-red)" } },
+	{ name: "Task: to do", node: { fill: "elevated", radius: 14, badge: "To do", badgeColor: "var(--color-blue)", progress: 0 } },
+	{ name: "Task: doing", node: { fill: "elevated", radius: 14, badge: "Doing", badgeColor: "var(--color-orange)", progress: 50, accent: "left", fillColor: "var(--color-orange)" } },
+	{ name: "Task: done", node: { fill: "elevated", radius: 14, badge: "Done", badgeColor: "var(--color-green)", progress: 100, opacity: 0.85 } },
+	{ name: "Decision", node: { shape: "diamond", fill: "outline", align: "center", valign: "middle", fontWeight: 600 } },
+	{ name: "Start / End", node: { shape: "pill", fill: "aurora", align: "center", valign: "middle", fontWeight: 700, borderStyle: "none" } },
+	{ name: "Database", node: { shape: "database", fill: "elevated", align: "center", valign: "middle", fontWeight: 600 } },
+	{ name: "Sticky note", node: { shape: "squircle", fill: "solid", fillColor: "#ffd84d", textColor: "#2b2410", fontFamily: "hand", fontSize: 20, shadow: "layered", rotate: -2, borderStyle: "none" } },
+	{ name: "Ghost", node: { fill: "none", borderStyle: "dashed", shadow: "none", textColor: "var(--text-muted)", radius: 14 } },
+	{ name: "Dashed arrow", edge: { pattern: "dashed", width: 2 } },
+	{ name: "Flowing arrow", edge: { pattern: "dashed", flow: "normal", width: 3, glow: true } },
+];
+
+/** Swap untouched 1.x built-in presets for the 2.0 ones; your own presets are kept. */
+export function migratePresets(presets: Preset[]): Preset[] {
+	const same = (a: Preset, b: Preset) => JSON.stringify(a) === JSON.stringify(b);
+	const kept = presets.filter((p) => !LEGACY_PRESETS.some((l) => same(l, p)));
+	for (const d of DEFAULT_PRESETS) {
+		if (!kept.some((p) => p.name === d.name)) kept.push(structuredClone(d));
+	}
+	// built-in ones first, in their order, then the user's own
+	const builtin = DEFAULT_PRESETS.map((d) => kept.find((p) => p.name === d.name)).filter((p): p is Preset => !!p);
+	return [...builtin, ...kept.filter((p) => !builtin.includes(p))];
+}
+
 export const DEFAULT_SETTINGS: Settings = {
 	toolbar: { text: true, shape: true, look: true, format: true, edge: true, quick: true },
 	contextMenu: true,
@@ -49,6 +88,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	recentColors: [],
 	circleKeepsSquare: true,
 	pauseAnimations: false,
+	presetsVersion: 2,
 };
 
 export class StudioSettingTab extends PluginSettingTab {
@@ -65,8 +105,8 @@ export class StudioSettingTab extends PluginSettingTab {
 		const tb: [keyof Settings["toolbar"], string, string][] = [
 			["quick", "Quick buttons", "Smaller text, bigger text and bold, right in the card toolbar."],
 			["text", "Text menu", "Size, font, weight, italic, underline, case, alignment, spacing, text color."],
-			["shape", "Shape menu", "Rectangle, pill, ellipse, diamond, hexagon, cylinder, star, cloud and more."],
-			["look", "Card look menu", "Fill, border, corners, shadow, opacity, rotation, padding."],
+			["shape", "Shape menu", "Card, squircle, pill, circle, blob, decision, hexagon, database, document, speech bubble and more."],
+			["look", "Card look menu", "Surface, color, accent, badge, progress bar, border, corners, shadow, animation."],
 			["format", "Format menu", "Copy, paste and reset styles, apply and save presets."],
 			["edge", "Arrow menu", "Thickness, dashes, animation, glow, arrow heads (shown when an arrow is selected)."],
 		];
