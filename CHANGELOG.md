@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-13)
+
+- Shorter plugin description for the Obsidian community directory
+- Release workflow publishes automatically from manifest.json
+
 ## 1.0.0 (2026-12-12)
 
 First release.
