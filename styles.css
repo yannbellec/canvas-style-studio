@@ -439,6 +439,13 @@
 	0%, 100% { filter: brightness(1); }
 	50% { filter: brightness(1.35) saturate(1.2); }
 }
+body.ss-motion-paused .canvas-node.canvas-node[data-ss-motion],
+body.ss-motion-paused .canvas-node.canvas-node[data-ss-motion] > :is(.canvas-node-container, svg.ss-shape),
+body.ss-motion-paused .canvas-node.canvas-node[data-ss-motion]::before,
+body.ss-motion-paused .canvas-node.canvas-node[data-ss-motion]::after,
+body.ss-motion-paused .canvas-node.canvas-node[data-ss-motion][data-ss-fill] .canvas-node-container,
+body.ss-motion-paused .canvas-node.canvas-node[data-ss-motion] > svg.ss-shape .ss-shape-orbit,
+body.ss-motion-paused g[data-ss-edge-flow] .canvas-display-path { animation: none; }
 @media (prefers-reduced-motion: reduce) {
 	.canvas-node.canvas-node[data-ss-motion],
 	.canvas-node.canvas-node[data-ss-motion] > :is(.canvas-node-container, svg.ss-shape),

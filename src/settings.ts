@@ -18,6 +18,7 @@ export interface Settings {
 	presets: Preset[];
 	recentColors: string[];
 	circleKeepsSquare: boolean;
+	pauseAnimations: boolean;
 }
 
 export const DEFAULT_PRESETS: Preset[] = [
@@ -47,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	presets: DEFAULT_PRESETS.map((p) => structuredClone(p)),
 	recentColors: [],
 	circleKeepsSquare: true,
+	pauseAnimations: false,
 };
 
 export class StudioSettingTab extends PluginSettingTab {
@@ -93,6 +95,17 @@ export class StudioSettingTab extends PluginSettingTab {
 			.addToggle((t) =>
 				t.setValue(s.circleKeepsSquare).onChange(async (v) => {
 					s.circleKeepsSquare = v;
+					await this.plugin.saveSettings();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Pause card animations")
+			.setDesc("Stops glowing, flowing, floating and orbiting effects on every card and arrow.")
+			.addToggle((t) =>
+				t.setValue(s.pauseAnimations).onChange(async (v) => {
+					s.pauseAnimations = v;
+					this.plugin.applyMotionSetting();
 					await this.plugin.saveSettings();
 				}),
 			);

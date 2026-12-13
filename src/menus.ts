@@ -365,6 +365,34 @@ export class MenuBuilder {
 	}
 
 	/** Everything in one menu (used for right-click). */
+	arrangeMenu(m: Menu, nodes: CanvasNode[]) {
+		const a = this.plugin.actions;
+		const item = (title: string, icon: string, fn: () => void) => m.addItem((i) => i.setTitle(title).setIcon(icon).onClick(fn));
+		item("Create category box around these", "box-select", () => a.createCategory());
+		item("Connect with arrows", "spline", () => a.connect(nodes));
+		item("Select cards with the same style", "copy-check", () => a.selectSimilar(nodes));
+		m.addSeparator();
+		sub(m, "Align", "align-horizontal-justify-start", (s) => {
+			s.addItem((i) => i.setTitle("Left edges").setIcon("align-start-vertical").onClick(() => a.align(nodes, "left")));
+			s.addItem((i) => i.setTitle("Centers").setIcon("align-center-vertical").onClick(() => a.align(nodes, "center")));
+			s.addItem((i) => i.setTitle("Right edges").setIcon("align-end-vertical").onClick(() => a.align(nodes, "right")));
+			s.addSeparator();
+			s.addItem((i) => i.setTitle("Top edges").setIcon("align-start-horizontal").onClick(() => a.align(nodes, "top")));
+			s.addItem((i) => i.setTitle("Middles").setIcon("align-center-horizontal").onClick(() => a.align(nodes, "middle")));
+			s.addItem((i) => i.setTitle("Bottom edges").setIcon("align-end-horizontal").onClick(() => a.align(nodes, "bottom")));
+		});
+		sub(m, "Space evenly", "align-horizontal-space-around", (s) => {
+			s.addItem((i) => i.setTitle("Left to right").setIcon("align-horizontal-space-around").onClick(() => a.distribute(nodes, "x")));
+			s.addItem((i) => i.setTitle("Top to bottom").setIcon("align-vertical-space-around").onClick(() => a.distribute(nodes, "y")));
+		});
+		sub(m, "Same size", "scaling", (s) => {
+			s.addItem((i) => i.setTitle("Same width").onClick(() => a.sameSize(nodes, "width")));
+			s.addItem((i) => i.setTitle("Same height").onClick(() => a.sameSize(nodes, "height")));
+			s.addItem((i) => i.setTitle("Same width and height").onClick(() => a.sameSize(nodes, "both")));
+		});
+		item("Arrange in a grid", "layout-grid", () => a.grid(nodes));
+	}
+
 	fullMenu(m: Menu, nodes: CanvasNode[], edges: CanvasEdge[]) {
 		if (nodes.length) {
 			sub(m, "Text", "type", (s) => this.textMenu(s, nodes));

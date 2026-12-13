@@ -168,7 +168,7 @@ Shapes are real outlines. They follow the card color, the selection highlight, b
 - **Presets**: 17 built-in (now with Aurora, Glass and Cyber), save your own in one click, rename / reorder / delete in settings
 - **Style inspector**: a sidebar with dropdowns, sliders and color pickers, like a design tool
 - **Right-click → Style** on cards, selections and arrows
-- **17 commands**, all bindable to hotkeys
+- **35 commands**, all bindable to hotkeys: create category boxes and styled cards, align, space evenly, same size, grid, connect with arrows, select similar
 
 </td>
 </tr>
@@ -270,6 +270,17 @@ All commands appear in the command palette (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kb
 | Save selection style as preset | |
 | Set shape… | |
 | Open style inspector | |
+| **Create category box** (wraps the selected cards, asks a name and a color) | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> |
+| Create card with a preset… / with a shape… | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> |
+| Align cards: left / centers / right / top / middles / bottom | |
+| Space cards evenly, left to right / top to bottom | |
+| Make cards the same width / height / size | |
+| Arrange cards in a grid | |
+| Connect selected cards with arrows | |
+| Select cards with the same style | |
+| Pause or resume all card animations | |
+
+**Right-click** a selection to find the same tools under **Arrange**: category box, connect with arrows, align, space evenly, same size, grid.
 
 *These hotkeys are suggestions. None are set by default, so nothing conflicts with your setup.*
 

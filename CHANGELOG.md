@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0
+
+### New: create and arrange, without the toolbar
+- **Create category box**: wraps the selected cards in a named, colored group (or makes an empty one in the middle of the screen).
+- **Create card with a preset / with a shape**: a new card in the middle of the screen, already styled.
+- **Align** (left, centers, right, top, middles, bottom), **space evenly**, **same width / height / size**, **arrange in a grid**.
+- **Connect selected cards with arrows**, in reading order.
+- **Select cards with the same style**.
+- **Pause or resume all card animations** (command and setting).
+- All of these are commands (bind any hotkey) and are also in the right-click menu under **Arrange**.
+
+### Fixed
+- Inspector dropdowns: small code cleanup flagged by the Obsidian review.
+
 ## 1.1.0
 
 ### New

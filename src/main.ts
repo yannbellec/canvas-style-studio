@@ -9,6 +9,7 @@ import { MenuBuilder, addSubmenu } from "./menus";
 import { DEFAULT_SETTINGS, Preset, Settings, StudioSettingTab } from "./settings";
 import { ListSuggestModal, TextPromptModal } from "./modals";
 import { INSPECTOR_VIEW, InspectorView } from "./inspector";
+import { CanvasActions } from "./actions";
 
 /** An internal Obsidian method we wrap (its real signature is not published). */
 type AnyFn = (...args: unknown[]) => unknown;
@@ -16,6 +17,7 @@ type AnyFn = (...args: unknown[]) => unknown;
 export default class CanvasStyleStudio extends Plugin {
 	settings: Settings = DEFAULT_SETTINGS;
 	menus = new MenuBuilder(this);
+	actions = new CanvasActions(this);
 	clipboard: { node?: NodeStyle; edge?: EdgeStyle } | null = null;
 	lastCanvas: Canvas | null = null;
 	private patchedCanvas = false;
@@ -42,10 +44,16 @@ export default class CanvasStyleStudio extends Plugin {
 
 		this.registerContextMenus();
 		this.registerCommands();
+		this.applyMotionSetting();
 		this.addRibbonIcon("paintbrush", "Open canvas style inspector", () => void this.openInspector());
 	}
 
+	applyMotionSetting() {
+		activeDocument.body.toggleClass("ss-motion-paused", this.settings.pauseAnimations);
+	}
+
 	onunload() {
+		activeDocument.body.removeClass("ss-motion-paused");
 		// Remove our marks from every open canvas so nothing is left behind.
 		for (const c of allCanvases(this.app)) {
 			for (const n of c.nodes?.values() ?? []) applyNodeStyle(n.nodeEl, undefined);
@@ -377,6 +385,7 @@ export default class CanvasStyleStudio extends Plugin {
 			if (!this.settings.contextMenu || (!nodes.length && !edges.length)) return;
 			menu.addSeparator();
 			addSubmenu(menu, "Style", "paintbrush", (m) => this.menus.fullMenu(m, nodes, edges));
+			if (nodes.length) addSubmenu(menu, "Arrange", "layout-grid", (m) => this.menus.arrangeMenu(m, nodes));
 		};
 		this.registerEvent(
 			ws.on("canvas:node-menu", (menu: Menu, node: CanvasNode) => {
@@ -437,6 +446,42 @@ export default class CanvasStyleStudio extends Plugin {
 			new ListSuggestModal(this.app, SHAPES, (s) => s.label, (s) => this.setShape(n, s.id), "Choose a shape...").open(),
 		);
 		this.addCommand({ id: "open-inspector", name: "Open style inspector", callback: () => void this.openInspector() });
+
+		// Create
+		const inCanvas = (fn: () => void) => (checking: boolean) => {
+			if (!activeCanvas(this.app)) return false;
+			if (!checking) fn();
+			return true;
+		};
+		this.addCommand({ id: "create-category", name: "Create category box (around the selected cards)", checkCallback: inCanvas(() => this.actions.createCategory()) });
+		this.addCommand({ id: "create-card-preset", name: "Create card with a preset...", checkCallback: inCanvas(() => this.actions.pickPresetCard()) });
+		this.addCommand({ id: "create-card-shape", name: "Create card with a shape...", checkCallback: inCanvas(() => this.actions.pickShapeCard()) });
+
+		// Arrange
+		cmd("arrange-align-left", "Align cards: left edges", (n) => this.actions.align(n, "left"));
+		cmd("arrange-align-center", "Align cards: centers (vertical line)", (n) => this.actions.align(n, "center"));
+		cmd("arrange-align-right", "Align cards: right edges", (n) => this.actions.align(n, "right"));
+		cmd("arrange-align-top", "Align cards: top edges", (n) => this.actions.align(n, "top"));
+		cmd("arrange-align-middle", "Align cards: middles (horizontal line)", (n) => this.actions.align(n, "middle"));
+		cmd("arrange-align-bottom", "Align cards: bottom edges", (n) => this.actions.align(n, "bottom"));
+		cmd("arrange-distribute-x", "Space cards evenly, left to right", (n) => this.actions.distribute(n, "x"));
+		cmd("arrange-distribute-y", "Space cards evenly, top to bottom", (n) => this.actions.distribute(n, "y"));
+		cmd("arrange-same-width", "Make cards the same width", (n) => this.actions.sameSize(n, "width"));
+		cmd("arrange-same-height", "Make cards the same height", (n) => this.actions.sameSize(n, "height"));
+		cmd("arrange-same-size", "Make cards the same size", (n) => this.actions.sameSize(n, "both"));
+		cmd("arrange-grid", "Arrange cards in a grid", (n) => this.actions.grid(n));
+		cmd("connect-chain", "Connect selected cards with arrows", (n) => this.actions.connect(n));
+		cmd("select-similar", "Select cards with the same style", (n) => this.actions.selectSimilar(n));
+		this.addCommand({
+			id: "toggle-animations",
+			name: "Pause or resume all card animations",
+			callback: () => {
+				this.settings.pauseAnimations = !this.settings.pauseAnimations;
+				this.applyMotionSetting();
+				void this.saveSettings();
+				new Notice(this.settings.pauseAnimations ? "Card animations paused" : "Card animations resumed");
+			},
+		});
 	}
 
 	async openInspector() {

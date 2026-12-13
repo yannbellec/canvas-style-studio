@@ -56,6 +56,13 @@ export interface Canvas {
 	menu: CanvasMenu;
 	wrapperEl?: HTMLElement;
 	requestSave(): void;
+	posCenter(): { x: number; y: number };
+	selectOnly(item: CanvasNode | CanvasEdge): void;
+	deselectAll(): void;
+	select?(item: CanvasNode | CanvasEdge): void;
+	createTextNode(opts: { pos: { x: number; y: number }; size: { width: number; height: number }; text: string; focus?: boolean; save?: boolean }): CanvasNode;
+	createGroupNode(opts: { pos: { x: number; y: number }; size: { width: number; height: number }; label: string; focus?: boolean; save?: boolean }): CanvasNode;
+	importData(data: { nodes: unknown[]; edges: unknown[] }, clear?: boolean): void;
 }
 
 interface CanvasView extends ItemView {
